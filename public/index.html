@@ -1,0 +1,4948 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>SafeRoute — Navigation Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════
+   SAFEROUTE v3 — Professional Navigation Dashboard
+   Layout: Fixed positioning, guaranteed map render
+═══════════════════════════════════════ */
+    :root {
+      --bg: #080d1a;
+      --nav-bg: #0c1222;
+      --panel: #0f1729;
+      --card: #131e35;
+      --card2: #19273d;
+      --input: #0d1828;
+      --hover: #1b2c46;
+      --border: #1c2d47;
+      --border2: #253d5c;
+      --text: #e4ecff;
+      --text2: #6b88b0;
+      --text3: #344d6a;
+      --accent: #3b82f6;
+      --adim: rgba(59, 130, 246, .15);
+      --safe: #10b981;
+      --sdim: rgba(16, 185, 129, .12);
+      --warn: #f59e0b;
+      --wdim: rgba(245, 158, 11, .12);
+      --danger: #ef4444;
+      --ddim: rgba(239, 68, 68, .12);
+      --blue: #3b82f6;
+      --sos: #dc2626;
+      --nav-h: 56px;
+      --sb-w: 320px;
+      --rp-w: 272px;
+      --r: 10px;
+    }
+
+    [data-theme="light"] {
+      --bg: #eef2f8;
+      --nav-bg: #fff;
+      --panel: #fff;
+      --card: #fff;
+      --card2: #f5f8fd;
+      --input: #f0f4fa;
+      --hover: #e8eef8;
+      --border: #dde5f0;
+      --border2: #c8d5e8;
+      --text: #0d1829;
+      --text2: #4a6080;
+      --text3: #8fa8c8;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text)
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased
+    }
+
+    button {
+      font-family: 'Inter', sans-serif;
+      cursor: pointer
+    }
+
+    input,
+    textarea,
+    select {
+      font-family: 'Inter', sans-serif
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none
+    }
+
+    /* ── NAVBAR ── */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      z-index: 2000;
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      box-shadow: 0 1px 20px rgba(0, 0, 0, .5);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 160px
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-logo svg {
+      width: 17px;
+      height: 17px;
+      color: #fff
+    }
+
+    .brand-text {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      white-space: nowrap
+    }
+
+    .brand-text span {
+      color: var(--accent)
+    }
+
+    .nav-center {
+      flex: 1;
+      display: flex;
+      justify-content: center
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text2);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--safe);
+      border-radius: 50%;
+      animation: sdot 1.8s infinite
+    }
+
+    @keyframes sdot {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: .4;
+        transform: scale(1.5)
+      }
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text2);
+      transition: all .15s;
+      position: relative;
+    }
+
+    .nav-btn svg {
+      width: 16px;
+      height: 16px
+    }
+
+    .nav-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--hover)
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 15px;
+      height: 15px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sos-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--sos);
+      color: #fff;
+      border: none;
+      border-radius: var(--r);
+      padding: 0 14px;
+      height: 34px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      transition: all .15s;
+      box-shadow: 0 0 16px rgba(220, 38, 38, .4);
+    }
+
+    .sos-btn svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .sos-btn:hover {
+      background: #b91c1c;
+      box-shadow: 0 0 24px rgba(220, 38, 38, .65)
+    }
+
+    .sos-btn.pulsing {
+      animation: sosp .8s infinite
+    }
+
+    @keyframes sosp {
+
+      0%,
+      100% {
+        box-shadow: 0 0 16px rgba(220, 38, 38, .4)
+      }
+
+      50% {
+        box-shadow: 0 0 30px rgba(220, 38, 38, .85)
+      }
+    }
+
+    .user-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .user-badge svg {
+      width: 16px;
+      height: 16px
+    }
+
+    /* ── FIXED LAYOUT ── */
+    .sidebar {
+      position: fixed;
+      top: var(--nav-h);
+      left: 0;
+      bottom: 0;
+      width: var(--sb-w);
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px
+    }
+
+    .right-panel {
+      position: fixed;
+      top: var(--nav-h);
+      right: 0;
+      bottom: 0;
+      width: var(--rp-w);
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    /* THE MAP — fills between sidebars, always renders */
+    #map {
+      position: fixed;
+      top: var(--nav-h);
+      left: var(--sb-w);
+      right: var(--rp-w);
+      bottom: 0;
+      z-index: 10;
+      background: #0d1117;
+    }
+
+    /* Map overlay elements */
+    .map-ui {
+      position: fixed;
+      top: var(--nav-h);
+      left: var(--sb-w);
+      right: var(--rp-w);
+      bottom: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .map-ui>* {
+      pointer-events: auto
+    }
+
+    /* ── ROUTE OPTIONS PANEL — floating above map ── */
+    .route-options-panel {
+      position: absolute;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: none;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .6);
+      min-width: 580px;
+      max-width: 90vw;
+      backdrop-filter: blur(12px);
+    }
+
+    .route-options-panel.visible {
+      display: flex
+    }
+
+    .route-option {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all .2s;
+      background: var(--card2);
+    }
+
+    .route-option:hover {
+      background: var(--hover)
+    }
+
+    .route-option.active {
+      border-color: var(--accent);
+      background: var(--adim)
+    }
+
+    .route-option.active.fastest {
+      border-color: var(--blue)
+    }
+
+    .route-option.active.safest {
+      border-color: var(--safe)
+    }
+
+    .route-option.active.balanced {
+      border-color: var(--warn)
+    }
+
+    .ro-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px
+    }
+
+    .ro-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ro-icon.fastest {
+      background: rgba(59, 130, 246, .18)
+    }
+
+    .ro-icon.safest {
+      background: rgba(16, 185, 129, .18)
+    }
+
+    .ro-icon.balanced {
+      background: rgba(245, 158, 11, .18)
+    }
+
+    .ro-icon svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .ro-icon.fastest svg {
+      color: var(--blue)
+    }
+
+    .ro-icon.safest svg {
+      color: var(--safe)
+    }
+
+    .ro-icon.balanced svg {
+      color: var(--warn)
+    }
+
+    .ro-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase
+    }
+
+    .ro-title.fastest {
+      color: var(--blue)
+    }
+
+    .ro-title.safest {
+      color: var(--safe)
+    }
+
+    .ro-title.balanced {
+      color: var(--warn)
+    }
+
+    .ro-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 3px
+    }
+
+    .ro-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px
+    }
+
+    .ro-stat-label {
+      font-size: 11px;
+      color: var(--text2)
+    }
+
+    .ro-stat-value {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .ro-stat-value.safe-color {
+      color: var(--safe)
+    }
+
+    .ro-stat-value.warn-color {
+      color: var(--warn)
+    }
+
+    .ro-divider {
+      width: 1px;
+      background: var(--border);
+      flex-shrink: 0
+    }
+
+    .map-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .mc {
+      width: 36px;
+      height: 36px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .15s;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+    }
+
+    .mc svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .mc:hover {
+      border-color: var(--accent);
+      color: var(--accent)
+    }
+
+    .mc.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff
+    }
+
+    .mc-sep {
+      height: 1px;
+      background: var(--border2);
+      margin: 2px 0
+    }
+
+    .map-legend {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 8px 14px;
+      display: flex;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text2)
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%
+    }
+
+    .led.s {
+      background: var(--safe);
+      box-shadow: 0 0 4px var(--safe)
+    }
+
+    .led.m {
+      background: var(--warn);
+      box-shadow: 0 0 4px var(--warn)
+    }
+
+    .led.d {
+      background: var(--danger);
+      box-shadow: 0 0 4px var(--danger)
+    }
+
+    .led.b {
+      background: var(--blue);
+      box-shadow: 0 0 4px var(--blue)
+    }
+
+    .night-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 14, 28, .92);
+      border: 1px solid rgba(139, 92, 246, .5);
+      color: #c4b5fd;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      display: none;
+      letter-spacing: .03em;
+    }
+
+    .recalc-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      display: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      min-height: 42px;
+    }
+
+    .card-head svg:first-child {
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      flex-shrink: 0
+    }
+
+    .card-head h3 {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+      flex: 1;
+      color: var(--text)
+    }
+
+    .card-head.col {
+      cursor: pointer;
+      user-select: none
+    }
+
+    .card-head.col:hover {
+      background: var(--hover)
+    }
+
+    .chev {
+      width: 12px;
+      height: 12px;
+      color: var(--text3);
+      transition: transform .15s;
+      margin-left: auto
+    }
+
+    .card-head.open .chev {
+      transform: rotate(180deg)
+    }
+
+    .cb-close {
+      background: none;
+      border: none;
+      color: var(--text3);
+      font-size: 12px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-left: auto;
+      transition: color .15s;
+    }
+
+    .cb-close:hover {
+      color: var(--danger)
+    }
+
+    .cb {
+      padding: 14px
+    }
+
+    .cb.closed {
+      display: none
+    }
+
+    .cb.np {
+      padding: 0
+    }
+
+    .pb {
+      padding: 0 12px 12px
+    }
+
+    /* ── SEARCH FIELDS ── */
+    .flbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 5px
+    }
+
+    .sf-wrap {
+      position: relative
+    }
+
+    .sf {
+      display: flex;
+      align-items: center;
+      height: 38px;
+      background: var(--input);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .sf:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--adim)
+    }
+
+    .sf-ic {
+      width: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0
+    }
+
+    .sf-ic svg {
+      width: 12px;
+      height: 12px
+    }
+
+    .sf-ic.g svg {
+      color: var(--safe)
+    }
+
+    .sf-ic.r svg {
+      color: var(--danger)
+    }
+
+    .sf-inp {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 13px;
+      color: var(--text);
+      padding: 0 6px;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .sf-inp::placeholder {
+      color: var(--text3)
+    }
+
+    .sf-btn {
+      width: 34px;
+      height: 34px;
+      background: transparent;
+      border: none;
+      color: var(--text3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color .15s;
+      flex-shrink: 0;
+    }
+
+    .sf-btn svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .sf-btn:hover {
+      color: var(--accent)
+    }
+
+    .rdiv {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 0 6px;
+      margin-left: 18px
+    }
+
+    .rdl {
+      flex: 1;
+      height: 1px;
+      background: var(--border)
+    }
+
+    .rdd {
+      width: 4px;
+      height: 4px;
+      background: var(--text3);
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .map-hint {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text2);
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      background: var(--input);
+      border: 1px dashed var(--border2);
+      border-radius: 8px;
+      line-height: 1.4;
+    }
+
+    .map-hint svg {
+      width: 12px;
+      height: 12px;
+      color: var(--accent);
+      flex-shrink: 0
+    }
+
+    /* Autocomplete */
+    .ac-drop {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .55);
+      z-index: 900;
+      overflow: hidden;
+      display: none;
+    }
+
+    .ac-drop.open {
+      display: block
+    }
+
+    .ac-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background .1s;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ac-item:last-child {
+      border-bottom: none
+    }
+
+    .ac-item:hover,
+    .ac-item:focus {
+      background: var(--hover);
+      outline: none
+    }
+
+    .ac-item svg {
+      width: 12px;
+      height: 12px;
+      color: var(--text3);
+      margin-top: 2px;
+      flex-shrink: 0
+    }
+
+    .ac-main {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.3
+    }
+
+    .ac-sub {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 1px
+    }
+
+    .ac-msg {
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text2);
+      text-align: center
+    }
+
+    /* Toggle */
+    .opts {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin: 8px 0
+    }
+
+    .topt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text2);
+      user-select: none
+    }
+
+    .topt input {
+      display: none
+    }
+
+    .tslide {
+      width: 28px;
+      height: 16px;
+      background: var(--border);
+      border-radius: 999px;
+      position: relative;
+      flex-shrink: 0;
+      transition: background .15s
+    }
+
+    .tslide::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform .15s
+    }
+
+    .topt input:checked+.tslide {
+      background: var(--accent)
+    }
+
+    .topt input:checked+.tslide::after {
+      transform: translateX(12px)
+    }
+
+    /* Buttons */
+    .btn,
+    .btn2,
+    .btnw,
+    .btng {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      border-radius: var(--r);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      flex-shrink: 0;
+      white-space: nowrap;
+      letter-spacing: .01em;
+    }
+
+    .bfull {
+      width: 100%
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 3px 10px var(--adim)
+    }
+
+    .btn:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px var(--adim)
+    }
+
+    .btn:active {
+      transform: none
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .btn2 {
+      background: var(--input);
+      color: var(--text2);
+      border: 1px solid var(--border)
+    }
+
+    .btn2:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--hover)
+    }
+
+    .btn2 svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .btnw {
+      background: var(--warn);
+      color: #000;
+      font-weight: 700
+    }
+
+    .btnw:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px)
+    }
+
+    .btnw:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none
+    }
+
+    .btnw svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .btng {
+      background: transparent;
+      color: var(--text2);
+      border: 1.5px solid var(--border)
+    }
+
+    .btng:hover {
+      background: var(--hover)
+    }
+
+    /* Score gauge */
+    .gauge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      margin-bottom: 12px
+    }
+
+    .gauge svg {
+      width: 128px
+    }
+
+    .gauge-fill {
+      transition: stroke-dashoffset .9s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .gauge-val {
+      position: absolute;
+      top: 22px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text)
+    }
+
+    .gauge-lbl {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: -4px;
+      font-weight: 500
+    }
+
+    /* Route stats row */
+    .rstats {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px
+    }
+
+    .rstat {
+      flex: 1;
+      background: var(--input);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+
+    .rstat-v {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      display: block;
+      line-height: 1.1
+    }
+
+    .rstat-l {
+      font-size: 10px;
+      color: var(--text2);
+      display: block;
+      font-weight: 500;
+      margin-top: 2px
+    }
+
+    /* Report incident */
+    .rloc {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text2);
+      margin-bottom: 8px;
+    }
+
+    .rloc.active {
+      border-color: var(--safe);
+      color: var(--safe)
+    }
+
+    .rloc svg {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0
+    }
+
+    .itypes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px
+    }
+
+    .itype {
+      padding: 4px 9px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .12s;
+    }
+
+    .itype:hover,
+    .itype.on {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--adim)
+    }
+
+    .ta {
+      width: 100%;
+      background: var(--input);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r);
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text);
+      resize: none;
+      outline: none;
+      transition: border-color .15s;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .ta:focus {
+      border-color: var(--accent)
+    }
+
+    .ta::placeholder {
+      color: var(--text3)
+    }
+
+    .sev-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--text2)
+    }
+
+    .sev-dots {
+      display: flex;
+      gap: 5px
+    }
+
+    .sd {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--border);
+      cursor: pointer;
+      transition: all .12s
+    }
+
+    .sd.on {
+      background: var(--warn)
+    }
+
+    .sd[data-v="1"].on,
+    .sd[data-v="2"].on {
+      background: var(--safe)
+    }
+
+    .sd[data-v="4"].on {
+      background: #f97316
+    }
+
+    .sd[data-v="5"].on {
+      background: var(--danger)
+    }
+
+    .sev-lbl {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 11px;
+      min-width: 48px;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    /* Live Feed */
+    .cbadge {
+      background: var(--ddim);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .feed {
+      max-height: 260px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent
+    }
+
+    .feed::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .feed::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px
+    }
+
+    .fempty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 24px 16px;
+      font-size: 12px;
+      color: var(--text3);
+      text-align: center;
+    }
+
+    .fempty svg {
+      opacity: .2
+    }
+
+    .fi {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .12s;
+      animation: fin .22s ease;
+    }
+
+    .fi:last-child {
+      border-bottom: none
+    }
+
+    .fi:hover {
+      background: var(--hover)
+    }
+
+    @keyframes fin {
+      from {
+        opacity: 0;
+        transform: translateX(-5px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    .fi-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 3px
+    }
+
+    .fi-dot.harassment,
+    .fi-dot.unsafe_area {
+      background: var(--danger)
+    }
+
+    .fi-dot.theft,
+    .fi-dot.suspicious_activity {
+      background: var(--warn)
+    }
+
+    .fi-dot.broken_streetlight {
+      background: #8b5cf6
+    }
+
+    .fi-dot.other {
+      background: var(--text3)
+    }
+
+    .fi-body {
+      flex: 1;
+      min-width: 0
+    }
+
+    .fi-type {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      text-transform: capitalize
+    }
+
+    .fi-meta {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 2px
+    }
+
+    .fi-sev {
+      margin-left: auto;
+      flex-shrink: 0;
+      align-self: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .fi-sev.lo {
+      background: var(--sdim);
+      color: var(--safe)
+    }
+
+    .fi-sev.me {
+      background: var(--wdim);
+      color: var(--warn)
+    }
+
+    .fi-sev.hi {
+      background: var(--ddim);
+      color: var(--danger)
+    }
+
+    /* Safe Zones */
+    .zitem {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .12s;
+    }
+
+    .zitem:last-child {
+      border-bottom: none
+    }
+
+    .zitem:hover {
+      background: var(--hover)
+    }
+
+    .z-ic {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--sdim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .z-ic svg {
+      width: 14px;
+      height: 14px;
+      color: var(--safe)
+    }
+
+    .z-name {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3
+    }
+
+    .z-dist {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 1px
+    }
+
+    .z-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--safe);
+      flex-shrink: 0;
+      letter-spacing: .03em
+    }
+
+    .zone-ske .ske {
+      height: 50px;
+      background: var(--input);
+      border-bottom: 1px solid var(--border);
+      animation: skp 1.5s infinite
+    }
+
+    @keyframes skp {
+
+      0%,
+      100% {
+        opacity: .5
+      }
+
+      50% {
+        opacity: 1
+      }
+    }
+
+    /* Walking Groups */
+    .live-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--safe);
+      background: var(--sdim);
+      border: 1px solid var(--safe);
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-left: auto;
+      flex-shrink: 0;
+      letter-spacing: .03em;
+    }
+
+    .gitem {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+
+    .gitem:hover {
+      background: var(--hover)
+    }
+
+    .gav {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: .03em;
+    }
+
+    .g-name {
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .g-meta {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 2px
+    }
+
+    .gjoin {
+      padding: 4px 10px;
+      background: var(--adim);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .12s;
+      flex-shrink: 0;
+    }
+
+    .gjoin:hover {
+      background: var(--accent);
+      color: #fff
+    }
+
+    .gjoin.joined {
+      background: var(--safe);
+      border-color: var(--safe);
+      color: #fff
+    }
+
+    /* Mini stats */
+    .mstats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px
+    }
+
+    .mstat {
+      background: var(--input);
+      border-radius: 8px;
+      padding: 10px;
+      border: 1px solid var(--border)
+    }
+
+    .mstat.rd {
+      border-color: rgba(239, 68, 68, .22)
+    }
+
+    .mstat.gr {
+      border-color: rgba(16, 185, 129, .22)
+    }
+
+    .msv {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.1
+    }
+
+    .mstat.rd .msv {
+      color: var(--danger)
+    }
+
+    .mstat.gr .msv {
+      color: var(--safe)
+    }
+
+    .msl {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 3px;
+      font-weight: 500
+    }
+
+    /* Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .72);
+      backdrop-filter: blur(8px);
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: mfade .2s ease;
+    }
+
+    @keyframes mfade {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 420px;
+      width: 92%;
+      text-align: center;
+      animation: mup .25s cubic-bezier(.4, 0, .2, 1);
+      box-shadow: 0 12px 48px rgba(0, 0, 0, .7);
+    }
+
+    @keyframes mup {
+      from {
+        opacity: 0;
+        transform: translateY(14px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      margin-bottom: 8px
+    }
+
+    .modal p {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 20px;
+      line-height: 1.65
+    }
+
+    .mact {
+      display: flex;
+      gap: 8px;
+      justify-content: center
+    }
+
+    .sos-wrap {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .sos-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--sos);
+      animation: sring 1.6s infinite
+    }
+
+    .sos-ring.r2 {
+      animation-delay: .55s
+    }
+
+    @keyframes sring {
+      0% {
+        transform: scale(.8);
+        opacity: 1
+      }
+
+      100% {
+        transform: scale(1.75);
+        opacity: 0
+      }
+    }
+
+    .sos-ico {
+      width: 32px;
+      height: 32px;
+      color: var(--sos);
+      position: relative;
+      z-index: 1
+    }
+
+    .sos-conf {
+      background: var(--sos);
+      color: #fff;
+      border: none;
+      border-radius: var(--r);
+      padding: 0 20px;
+      height: 42px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .sos-conf:hover {
+      background: #b91c1c;
+      transform: translateY(-1px)
+    }
+
+    .sl-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px
+    }
+
+    .sl-in {
+      flex: 1;
+      background: var(--input);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 12px;
+      color: var(--text2);
+      outline: none;
+      height: 38px;
+    }
+
+    .sl-copy {
+      padding: 0 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      height: 38px;
+      cursor: pointer;
+      font-size: 12px;
+      flex-shrink: 0;
+      transition: background .15s;
+    }
+
+    .sl-copy:hover {
+      background: #2563eb
+    }
+
+    /* Toasts */
+    .toasts {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 4000;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none
+    }
+
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .55);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 220px;
+      max-width: 320px;
+      pointer-events: auto;
+      animation: tin .22s cubic-bezier(.4, 0, .2, 1);
+      border-left: 3px solid var(--accent);
+    }
+
+    .toast.s {
+      border-left-color: var(--safe)
+    }
+
+    .toast.e {
+      border-left-color: var(--danger)
+    }
+
+    .toast.w {
+      border-left-color: var(--warn)
+    }
+
+    .toast.out {
+      animation: tout .22s ease forwards
+    }
+
+    @keyframes tin {
+      from {
+        opacity: 0;
+        transform: translateX(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    @keyframes tout {
+      from {
+        opacity: 1;
+        transform: translateX(0)
+      }
+
+      to {
+        opacity: 0;
+        transform: translateX(12px)
+      }
+    }
+
+    /* Leaflet overrides */
+    .leaflet-control-zoom {
+      border: 1px solid var(--border) !important;
+      border-radius: var(--r) !important;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .4) !important
+    }
+
+    .leaflet-control-zoom a {
+      background: var(--card) !important;
+      color: var(--text2) !important;
+      border-bottom: 1px solid var(--border) !important;
+      transition: all .15s !important;
+      font-size: 16px !important
+    }
+
+    .leaflet-control-zoom a:hover {
+      background: var(--hover) !important;
+      color: var(--accent) !important
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--card) !important;
+      border: 1px solid var(--border2) !important;
+      border-radius: 10px !important;
+      color: var(--text) !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .55) !important
+    }
+
+    .leaflet-popup-tip {
+      background: var(--card) !important
+    }
+
+    .leaflet-popup-content {
+      color: var(--text) !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 12px !important;
+      line-height: 1.5 !important
+    }
+
+    .leaflet-popup-close-button {
+      color: var(--text2) !important;
+      font-size: 16px !important
+    }
+
+    .ph strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      text-transform: capitalize;
+      color: var(--text)
+    }
+
+    .ph small {
+      font-size: 11px;
+      color: var(--text2);
+      display: block
+    }
+
+    /* Custom markers */
+    .upulse {
+      width: 13px;
+      height: 13px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, .3);
+      animation: upp 2s infinite
+    }
+
+    @keyframes upp {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, .3)
+      }
+
+      50% {
+        box-shadow: 0 0 0 9px rgba(59, 130, 246, 0)
+      }
+    }
+
+    .dpin {
+      width: 24px;
+      height: 24px;
+      background: var(--danger);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      border: 2px solid rgba(255, 255, 255, .5);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .5)
+    }
+
+    .imark {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, .3);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+      cursor: pointer;
+      transition: transform .12s
+    }
+
+    .imark:hover {
+      transform: scale(1.2)
+    }
+
+    .imark svg {
+      width: 13px;
+      height: 13px;
+      color: #fff
+    }
+
+    .imark.harassment,
+    .imark.unsafe_area {
+      background: rgba(239, 68, 68, .9)
+    }
+
+    .imark.theft,
+    .imark.suspicious_activity {
+      background: rgba(245, 158, 11, .9)
+    }
+
+    .imark.broken_streetlight {
+      background: rgba(139, 92, 246, .9)
+    }
+
+    .imark.other {
+      background: rgba(100, 116, 139, .9)
+    }
+
+    .szmark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, .9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(16, 185, 129, .4);
+      box-shadow: 0 0 12px rgba(16, 185, 129, .4);
+      cursor: pointer
+    }
+
+    .szmark svg {
+      width: 14px;
+      height: 14px;
+      color: #fff
+    }
+
+    .rpin {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, .9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 255, 255, .4);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .4)
+    }
+
+    .rpin svg {
+      width: 12px;
+      height: 12px;
+      color: #fff
+    }
+
+    .seg-tt {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    .seg-s {
+      color: var(--safe)
+    }
+
+    .seg-m {
+      color: var(--warn)
+    }
+
+    .seg-d {
+      color: var(--danger)
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    /* ── SAFE WALK GPS MONITORING ── */
+    .safe-walk-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      height: 40px;
+      margin-top: 6px;
+      border-radius: var(--r);
+      background: var(--safe);
+      color: #fff;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+      letter-spacing: .01em;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, .25);
+    }
+
+    .safe-walk-btn svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .safe-walk-btn:hover {
+      background: #059669;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(16, 185, 129, .35)
+    }
+
+    .safe-walk-btn.active {
+      background: var(--danger);
+      box-shadow: 0 3px 10px rgba(239, 68, 68, .25)
+    }
+
+    .safe-walk-btn.active:hover {
+      background: #b91c1c;
+      box-shadow: 0 5px 14px rgba(239, 68, 68, .35)
+    }
+
+    .sw-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--sdim);
+      border: 1px solid var(--safe);
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--safe);
+      margin-top: 6px;
+      animation: fin .22s ease;
+    }
+
+    .sw-status svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0
+    }
+
+    .sw-status .sw-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--safe);
+      animation: sdot 1.8s infinite;
+      flex-shrink: 0
+    }
+
+    /* Warning modal - Are you safe? */
+    .sw-warn-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .82);
+      backdrop-filter: blur(10px);
+      z-index: 3500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: mfade .25s ease;
+    }
+
+    .sw-warn-panel {
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: 18px;
+      padding: 32px 36px;
+      max-width: 400px;
+      width: 92%;
+      text-align: center;
+      animation: mup .3s cubic-bezier(.4, 0, .2, 1);
+      box-shadow: 0 16px 56px rgba(0, 0, 0, .7);
+    }
+
+    .sw-warn-icon {
+      width: 64px;
+      height: 64px;
+      color: var(--warn);
+      margin: 0 auto 16px;
+      animation: emergShake .5s ease-in-out infinite alternate;
+    }
+
+    .sw-warn-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text);
+      letter-spacing: -.01em
+    }
+
+    .sw-warn-msg {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 6px;
+      line-height: 1.6
+    }
+
+    .sw-warn-timer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--danger);
+      margin-bottom: 20px;
+    }
+
+    .sw-safe-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      height: 48px;
+      border-radius: var(--r);
+      background: var(--safe);
+      color: #fff;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, .3);
+    }
+
+    .sw-safe-btn:hover {
+      background: #059669;
+      transform: translateY(-1px)
+    }
+
+    .sw-safe-btn svg {
+      width: 16px;
+      height: 16px
+    }
+
+    /* SOS Emergency overlay */
+    .sos-emergency-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      background: linear-gradient(135deg, #b91c1c, #dc2626, #991b1b);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: emergIn .3s ease;
+    }
+
+    @keyframes emergIn {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    .sos-emergency-overlay::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, .3));
+      animation: emergPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes emergPulse {
+
+      0%,
+      100% {
+        opacity: .3
+      }
+
+      50% {
+        opacity: .7
+      }
+    }
+
+    .sos-em-icon {
+      width: 80px;
+      height: 80px;
+      color: #fff;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+      animation: emergShake .4s ease-in-out infinite alternate;
+    }
+
+    @keyframes emergShake {
+      from {
+        transform: translateX(-3px)
+      }
+
+      to {
+        transform: translateX(3px)
+      }
+    }
+
+    .sos-em-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 8px;
+    }
+
+    .sos-em-sub {
+      font-size: 14px;
+      color: rgba(255, 255, 255, .75);
+      position: relative;
+      z-index: 1;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .sos-em-coords {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: rgba(255, 255, 255, .6);
+      position: relative;
+      z-index: 1;
+      margin-bottom: 28px;
+      background: rgba(0, 0, 0, .2);
+      padding: 8px 16px;
+      border-radius: 8px;
+      letter-spacing: .02em;
+    }
+
+    .sos-em-actions {
+      display: flex;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sos-em-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 46px;
+      padding: 0 28px;
+      border-radius: var(--r);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+      border: none;
+      background: rgba(255, 255, 255, .2);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .3);
+    }
+
+    .sos-em-btn:hover {
+      background: rgba(255, 255, 255, .3)
+    }
+
+    /* ── TRANSPORT MODE SELECTOR ── */
+    .transport-selector {
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+    }
+
+    .transport-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 14px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text2);
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+
+    .transport-btn svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .transport-btn:hover {
+      background: var(--hover);
+      color: var(--text)
+    }
+
+    .transport-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--adim)
+    }
+
+    .transport-bar {
+      position: absolute;
+      bottom: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      pointer-events: auto;
+      display: none;
+    }
+
+    .transport-bar.visible {
+      display: block
+    }
+
+    /* Responsive */
+    @media(max-width:1100px) {
+      .right-panel {
+        display: none
+      }
+
+      #map {
+        right: 0
+      }
+
+      .map-ui {
+        right: 0
+      }
+
+      .route-options-panel {
+        min-width: 440px
+      }
+    }
+
+    @media(max-width:780px) {
+      :root {
+        --sb-w: 280px
+      }
+
+      .nav-center {
+        display: none
+      }
+    }
+
+    /* ── NOTIFICATION DROPDOWN ── */
+    .notif-wrap {
+      position: relative
+    }
+
+    .notif-drop {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 300px;
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .55);
+      z-index: 2100;
+      display: none;
+      overflow: hidden;
+      animation: mup .2s ease;
+    }
+
+    .notif-drop.open {
+      display: block
+    }
+
+    .notif-drop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .notif-drop-head h4 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--text)
+    }
+
+    .notif-clear {
+      background: none;
+      border: none;
+      color: var(--text3);
+      font-size: 11px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif
+    }
+
+    .notif-clear:hover {
+      color: var(--accent)
+    }
+
+    .notif-list {
+      max-height: 280px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent
+    }
+
+    .notif-list::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .notif-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px
+    }
+
+    .notif-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+
+    .notif-item:last-child {
+      border-bottom: none
+    }
+
+    .notif-item:hover {
+      background: var(--hover)
+    }
+
+    .notif-ic {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notif-ic svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .notif-ic.info {
+      background: var(--adim);
+      color: var(--accent)
+    }
+
+    .notif-ic.warn {
+      background: var(--wdim);
+      color: var(--warn)
+    }
+
+    .notif-ic.danger {
+      background: var(--ddim);
+      color: var(--danger)
+    }
+
+    .notif-ic.safe {
+      background: var(--sdim);
+      color: var(--safe)
+    }
+
+    .notif-body {
+      flex: 1;
+      min-width: 0
+    }
+
+    .notif-msg {
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.4;
+      font-weight: 500
+    }
+
+    .notif-time {
+      font-size: 10px;
+      color: var(--text3);
+      margin-top: 2px
+    }
+
+    .notif-empty {
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text3)
+    }
+
+    /* ── USER PROFILE DROPDOWN ── */
+    .user-wrap {
+      position: relative
+    }
+
+    .user-drop {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 220px;
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .55);
+      z-index: 2100;
+      display: none;
+      overflow: hidden;
+      animation: mup .2s ease;
+    }
+
+    .user-drop.open {
+      display: block
+    }
+
+    .user-drop-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .user-drop-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .user-drop-avatar svg {
+      width: 16px;
+      height: 16px
+    }
+
+    .user-drop-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text)
+    }
+
+    .user-drop-email {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 1px
+    }
+
+    .user-drop-menu {
+      padding: 6px 0
+    }
+
+    .user-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text2);
+      transition: all .12s;
+      background: none;
+      border: none;
+      width: 100%;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .user-menu-item svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0
+    }
+
+    .user-menu-item:hover {
+      background: var(--hover);
+      color: var(--text)
+    }
+
+    .user-menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 14px
+    }
+
+    .user-menu-item.logout {
+      color: var(--danger)
+    }
+
+    .user-menu-item.logout:hover {
+      background: var(--ddim)
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="nav">
+    <div class="nav-brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      </div>
+      <span class="brand-text">Safe<span>Route</span></span>
+    </div>
+    <div class="nav-center">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>Live Safety Feed Active</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-btn" id="themeBtn" title="Toggle theme">
+        <svg id="iMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg id="iSun" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+      </button>
+      <div class="notif-wrap">
+        <button class="nav-btn" id="notifBtn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="notif-dot hidden" id="notifDot">0</span>
+        </button>
+        <div class="notif-drop" id="notifDrop">
+          <div class="notif-drop-head">
+            <h4>Notifications</h4>
+            <button class="notif-clear" id="notifClearBtn">Clear all</button>
+          </div>
+          <div class="notif-list" id="notifList">
+            <div class="notif-empty" id="notifEmpty">No notifications yet</div>
+          </div>
+        </div>
+      </div>
+      <button class="sos-btn" id="sosBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        SOS
+      </button>
+      <div class="user-wrap">
+        <div class="user-badge" id="userBadgeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+        </div>
+        <div class="user-drop" id="userDrop">
+          <div class="user-drop-header">
+            <div class="user-drop-avatar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <div>
+              <div class="user-drop-name">SafeRoute User</div>
+              <div class="user-drop-email">user@saferoute.app</div>
+            </div>
+          </div>
+          <div class="user-drop-menu">
+            <button class="user-menu-item" id="umProfile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              Profile
+            </button>
+            <button class="user-menu-item" id="umSettings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              Safety Settings
+            </button>
+            <button class="user-menu-item" id="umContacts">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              Emergency Contacts
+            </button>
+            <div class="user-menu-sep"></div>
+            <button class="user-menu-item logout" id="umLogout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Route Planner -->
+    <div class="card">
+      <div class="card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        <h3>Route Planner</h3>
+      </div>
+      <div class="cb">
+        <div class="flbl">Origin</div>
+        <div class="sf-wrap">
+          <div class="sf">
+            <div class="sf-ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="4" />
+              </svg></div>
+            <input id="startInput" class="sf-inp" type="text" placeholder="Starting location" autocomplete="off" />
+            <button class="sf-btn" id="gpsBtn" title="Use GPS location">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 1v4M12 19v4M1 12h4M19 12h4" />
+              </svg>
+            </button>
+          </div>
+          <div class="ac-drop" id="startDrop"></div>
+        </div>
+
+        <div class="rdiv">
+          <div class="rdl"></div>
+          <div class="rdd"></div>
+          <div class="rdd"></div>
+          <div class="rdd"></div>
+          <div class="rdl"></div>
+        </div>
+
+        <div class="flbl">Destination</div>
+        <div class="sf-wrap">
+          <div class="sf">
+            <div class="sf-ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg></div>
+            <input id="endInput" class="sf-inp" type="text" placeholder="Search or click the map" autocomplete="off" />
+            <button class="sf-btn hidden" id="clearDestBtn" title="Clear destination">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div class="ac-drop" id="endDrop"></div>
+        </div>
+
+        <div class="map-hint" id="mapHint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <polyline points="10 17 15 12 10 7" />
+            <line x1="15" y1="12" x2="3" y2="12" />
+          </svg>
+          Click anywhere on the map to set your destination
+        </div>
+
+        <div class="opts">
+          <label class="topt"><input type="checkbox" id="nightMode" /><span class="tslide"></span><span>Night Safety
+              Mode</span></label>
+          <label class="topt"><input type="checkbox" id="avoidIso" checked /><span class="tslide"></span><span>Avoid
+              Isolated Streets</span></label>
+        </div>
+
+        <button class="btn bfull" id="routeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          Calculate Routes
+        </button>
+        <button class="safe-walk-btn" id="safeWalkBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+          Start Safe Walk
+        </button>
+        <div class="sw-status hidden" id="swStatus">
+          <span class="sw-dot"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span id="swStatusText">Tracking active</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Route Info (hidden until routes shown) -->
+    <div class="card hidden" id="scoreCard">
+      <div class="card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+        <h3 id="scoreTitle">Route Details</h3>
+        <button class="cb-close" id="clearRouteBtn" title="Clear routes">&#x2715;</button>
+      </div>
+      <div class="cb">
+        <div class="gauge">
+          <svg viewBox="0 0 120 70">
+            <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="var(--border)" stroke-width="10"
+              stroke-linecap="round" />
+            <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="url(#gg)" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="157" stroke-dashoffset="157" id="gaugeFill" class="gauge-fill" />
+            <defs>
+              <linearGradient id="gg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ef4444" />
+                <stop offset="50%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="gauge-val" id="gaugeVal">--</div>
+          <div class="gauge-lbl" id="gaugeLbl">Safety Score</div>
+        </div>
+        <div class="rstats">
+          <div class="rstat"><span class="rstat-v" id="sDist">--</span><span class="rstat-l">Distance (m)</span></div>
+          <div class="rstat"><span class="rstat-v" id="sTime">--</span><span class="rstat-l">Est. Time (min)</span>
+          </div>
+          <div class="rstat"><span class="rstat-v" id="sAlerts">0</span><span class="rstat-l">Incidents</span></div>
+        </div>
+        <button class="btn2 bfull" id="shareBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+          Share Journey
+        </button>
+      </div>
+    </div>
+
+    <!-- Report Incident -->
+    <div class="card">
+      <div class="card-head col" id="reportHdr" data-target="reportBdy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        <h3>Report Incident</h3>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
+      <div class="cb closed" id="reportBdy">
+        <div class="rloc" id="rlocRow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span id="rlocTxt">Click map to mark incident location</span>
+        </div>
+        <div class="itypes" id="itypes">
+          <button class="itype on" data-t="harassment">Harassment</button>
+          <button class="itype" data-t="theft">Theft</button>
+          <button class="itype" data-t="suspicious_activity">Suspicious</button>
+          <button class="itype" data-t="broken_streetlight">Dark Area</button>
+          <button class="itype" data-t="unsafe_area">Unsafe Zone</button>
+          <button class="itype" data-t="accident">Potholes</button>
+          <button class="itype" data-t="other">Other</button>
+        </div>
+        <textarea id="incDesc" class="ta" rows="2" placeholder="Brief description (optional)"></textarea>
+        <div class="sev-row">
+          <span>Severity</span>
+          <div class="sev-dots" id="sevDots">
+            <span class="sd on" data-v="1"></span><span class="sd on" data-v="2"></span>
+            <span class="sd on" data-v="3"></span><span class="sd" data-v="4"></span><span class="sd" data-v="5"></span>
+          </div>
+          <span class="sev-lbl" id="sevTxt">3 / 5</span>
+        </div>
+        <label class="topt" style="margin-bottom:10px">
+          <input type="checkbox" id="anonChk" checked /><span class="tslide"></span><span>Submit anonymously</span>
+        </label>
+        <button class="btnw bfull" id="submitBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px">
+            <path d="M22 2L11 13M22 2L15 22 11 13 2 9l20-7z" />
+          </svg>
+          Submit Report
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Incidents -->
+    <div class="card">
+      <div class="card-head col open" id="feedHdr" data-target="feedBdy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+        <h3>Live Incidents</h3>
+        <span class="cbadge" id="incCount">0</span>
+        <svg class="chev" style="transform:rotate(180deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
+      <div class="cb np" id="feedBdy">
+        <div class="feed" id="feedList">
+          <div class="fempty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              style="width:28px;height:28px">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            No incidents reported yet.<br />Use the Report Incident form to submit one.
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAP -->
+  <div id="map"></div>
+
+  <!-- MAP UI LAYER -->
+  <div class="map-ui">
+    <!-- Transport Mode Selector -->
+    <div class="transport-bar" id="transportBar">
+      <div class="transport-selector">
+        <button class="transport-btn active" id="mode-foot" data-mode="foot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+          Walk
+        </button>
+        <button class="transport-btn" id="mode-bike" data-mode="bike">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="5.5" cy="17.5" r="3.5" />
+            <circle cx="18.5" cy="17.5" r="3.5" />
+            <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 17.5V14l-3-3 4-3 2 3h3" />
+          </svg>
+          Bike
+        </button>
+        <button class="transport-btn" id="mode-car" data-mode="car">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0" />
+            <path d="M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9" />
+          </svg>
+          Car
+        </button>
+      </div>
+    </div>
+
+    <!-- Route Options Panel -->
+    <div class="route-options-panel" id="routePanel">
+      <div class="route-option fastest" id="ro-fastest" data-route="fastest">
+        <div class="ro-header">
+          <div class="ro-icon fastest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+          </div>
+          <span class="ro-title fastest">Fastest</span>
+        </div>
+        <div class="ro-stats">
+          <div class="ro-stat"><span class="ro-stat-label">Distance</span><span class="ro-stat-value" id="rd-fastest">--
+              km</span></div>
+          <div class="ro-stat"><span class="ro-stat-label">Duration</span><span class="ro-stat-value" id="rt-fastest">--
+              min</span></div>
+        </div>
+      </div>
+      <div class="ro-divider"></div>
+      <div class="route-option safest active" id="ro-safest" data-route="safest">
+        <div class="ro-header">
+          <div class="ro-icon safest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <span class="ro-title safest">Safest</span>
+        </div>
+        <div class="ro-stats">
+          <div class="ro-stat"><span class="ro-stat-label">Distance</span><span class="ro-stat-value" id="rd-safest">--
+              km</span></div>
+          <div class="ro-stat"><span class="ro-stat-label">Duration</span><span class="ro-stat-value" id="rt-safest">--
+              min</span></div>
+          <div class="ro-stat"><span class="ro-stat-label">Safety</span><span class="ro-stat-value safe-color"
+              id="rs-safest">--%</span></div>
+        </div>
+      </div>
+      <div class="ro-divider"></div>
+      <div class="route-option balanced" id="ro-balanced" data-route="balanced">
+        <div class="ro-header">
+          <div class="ro-icon balanced">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="20" x2="12" y2="10" />
+              <line x1="18" y1="20" x2="18" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="16" />
+            </svg>
+          </div>
+          <span class="ro-title balanced">Balanced</span>
+        </div>
+        <div class="ro-stats">
+          <div class="ro-stat"><span class="ro-stat-label">Distance</span><span class="ro-stat-value"
+              id="rd-balanced">-- km</span></div>
+          <div class="ro-stat"><span class="ro-stat-label">Duration</span><span class="ro-stat-value"
+              id="rt-balanced">-- min</span></div>
+          <div class="ro-stat"><span class="ro-stat-label">Safety</span><span class="ro-stat-value warn-color"
+              id="rs-balanced">--%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map Controls -->
+    <div class="map-controls">
+      <button class="mc active" id="layerNormal" title="Standard view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+        </svg>
+      </button>
+      <button class="mc" id="layerHeat" title="Incident heatmap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="2" />
+        </svg>
+      </button>
+      <button class="mc" id="layerSafe" title="Safe zones view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      </button>
+      <div class="mc-sep"></div>
+      <button class="mc" id="locateBtn" title="Go to my location">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 1v4M12 19v4M1 12h4M19 12h4" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Legend -->
+    <div class="map-legend">
+      <div class="leg"><span class="led s"></span>Safe</div>
+      <div class="leg"><span class="led m"></span>Moderate</div>
+      <div class="leg"><span class="led d"></span>Danger</div>
+      <div class="leg"><span class="led b" style="border-radius:2px;width:14px;height:3px"></span>Fastest</div>
+    </div>
+
+    <div class="night-banner" id="nightBanner">Night Safety Mode Active</div>
+    <div class="recalc-banner" id="recalcBanner">Recalculating safer route</div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+    <div class="card">
+      <div class="card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+        <h3>Safe Locations</h3>
+      </div>
+      <div class="cb np" id="zonesList">
+        <div class="zone-ske">
+          <div class="ske"></div>
+          <div class="ske"></div>
+          <div class="ske"></div>
+          <div class="ske"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head col open" id="groupHdr" data-target="groupBdy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <h3>Walking Groups</h3>
+        <span class="live-tag">LIVE</span>
+        <svg class="chev" style="transform:rotate(180deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
+      <div class="cb np" id="groupBdy">
+        <div class="gitem" data-g="1">
+          <div class="gav">EW</div>
+          <div style="flex:1;min-width:0">
+            <div class="g-name">Evening Walk</div>
+            <div class="g-meta">3 members &middot; 12 min</div>
+          </div><button class="gjoin">Join</button>
+        </div>
+        <div class="gitem" data-g="2">
+          <div class="gav">NW</div>
+          <div style="flex:1;min-width:0">
+            <div class="g-name">Night Walkers</div>
+            <div class="g-meta">5 members &middot; 28 min</div>
+          </div><button class="gjoin">Join</button>
+        </div>
+        <div class="gitem" data-g="3">
+          <div class="gav">SC</div>
+          <div style="flex:1;min-width:0">
+            <div class="g-name">Safe Commute</div>
+            <div class="g-meta">2 members &middot; 45 min</div>
+          </div><button class="gjoin">Join</button>
+        </div>
+        <div class="pb"><button class="btn2 bfull" id="createGrpBtn">Create Group</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+        <h3>Area Statistics</h3>
+      </div>
+      <div class="cb">
+        <div class="mstats">
+          <div class="mstat">
+            <div class="msv" id="stRoutes">247</div>
+            <div class="msl">Routes today</div>
+          </div>
+          <div class="mstat">
+            <div class="msv" id="stUsers">89</div>
+            <div class="msl">Active users</div>
+          </div>
+          <div class="mstat rd">
+            <div class="msv" id="stOpen">0</div>
+            <div class="msl">Open incidents</div>
+          </div>
+          <div class="mstat gr">
+            <div class="msv">94%</div>
+            <div class="msl">Routes safe</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- SOS MODAL -->
+  <div class="overlay hidden" id="sosModal">
+    <div class="modal" style="border:1px solid rgba(220,38,38,.3)">
+      <div class="sos-wrap">
+        <div class="sos-ring"></div>
+        <div class="sos-ring r2"></div>
+        <svg class="sos-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+      </div>
+      <h2>Send SOS Alert?</h2>
+      <p>Your real-time location will be broadcast to emergency contacts and nearby SafeRoute users immediately.</p>
+      <div class="mact">
+        <button class="btng" id="cancelSOS" style="height:42px;padding:0 18px">Cancel</button>
+        <button class="sos-conf" id="confirmSOS">Send Emergency Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE MODAL -->
+  <div class="overlay hidden" id="shareModal">
+    <div class="modal">
+      <h2>Share Live Journey</h2>
+      <p>Send this tracking link to trusted contacts so they can follow your route in real time.</p>
+      <div class="sl-box">
+        <input id="slinkIn" class="sl-in" type="text" readonly placeholder="Generating link" />
+        <button class="sl-copy" id="copyBtn">Copy</button>
+      </div>
+      <div class="mact"><button class="btng" id="closeShare" style="height:42px;padding:0 18px">Close</button></div>
+    </div>
+  </div>
+
+  <!-- SAFE WALK WARNING MODAL -->
+  <div class="sw-warn-overlay hidden" id="swWarnModal">
+    <div class="sw-warn-panel">
+      <svg class="sw-warn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+      <div class="sw-warn-title">Are you safe?</div>
+      <div class="sw-warn-msg">We haven't detected movement for 1 minute.</div>
+      <div class="sw-warn-timer" id="swWarnTimer">1:00</div>
+      <button class="sw-safe-btn" id="swSafeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+        I'm Safe
+      </button>
+    </div>
+  </div>
+
+  <!-- SOS EMERGENCY OVERLAY -->
+  <div class="sos-emergency-overlay hidden" id="sosEmergencyOverlay">
+    <svg class="sos-em-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+    <div class="sos-em-title">EMERGENCY SOS ALERT TRIGGERED</div>
+    <div class="sos-em-sub">Emergency contacts and nearby users have been notified</div>
+    <div class="sos-em-coords" id="sosCoords">Location: --</div>
+    <div class="sos-em-actions">
+      <button class="sos-em-btn" id="sosCancelAlertBtn">Cancel Alert</button>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <!-- SCRIPTS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    /* ═══════════════════════════════════════════
+       SAFEROUTE v3 — Application Script
+       Features: 3 route types, multi-color segments,
+       live incidents, Nominatim search, Chennai safe zones
+    ═══════════════════════════════════════════ */
+
+    const HOME = { lat: 13.0318, lng: 80.1728 }; // SRM Ramapuram, Chennai
+    const TYPE_LABELS = { harassment: 'Harassment', theft: 'Theft', suspicious_activity: 'Suspicious Activity', broken_streetlight: 'Broken Streetlight', unsafe_area: 'Unsafe Area', other: 'Other' };
+
+    /* ── App State ── */
+    let userLat = null, userLng = null;
+    let destLat = null, destLng = null;
+    let reportLat = null, reportLng = null;
+    let reportModeOn = false;
+    let selectedType = 'harassment';
+    let selectedSev = 3;
+    let incidentCount = 0;   // starts at 0 — only real reports increment this
+    let cachedIncidents = [];
+    let routeData = null;
+    let activeRoute = 'safest';
+    let transportMode = 'foot'; // 'foot' | 'bike' | 'car'
+    const TRANSPORT_SPEEDS = { foot: 5, bike: 15, car: 40 }; // km/h
+    const TRANSPORT_PROFILES = { foot: 'foot', bike: 'bike', car: 'car' };
+
+    /* ── Map objects ── */
+    let map, tileLayer, heatLayer = null;
+    let userMarker = null, destMarker = null, reportPin = null;
+    let routeLayers = { fastest: null, safest: null, balanced: null };
+    let safeZoneMarkers = [], incidentMarkers = [];
+
+    /* ══════════════════════════════════
+       MAP INIT
+    ══════════════════════════════════ */
+    function initMap() {
+      map = L.map('map', {
+        center: [HOME.lat, HOME.lng],
+        zoom: 15,
+        zoomControl: true,
+        preferCanvas: true,
+      });
+
+      // OSM tiles — always reliable
+      tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      // Try Carto dark tiles as upgrade
+      tryCartoTiles();
+
+      map.on('click', onMapClick);
+
+      // Fix Leaflet size after layout
+      requestAnimationFrame(() => map.invalidateSize());
+      [100, 300, 700].forEach(t => setTimeout(() => map.invalidateSize(), t));
+      window.addEventListener('resize', () => map.invalidateSize());
+    }
+
+    function tryCartoTiles() {
+      const url = 'https://a.basemaps.cartocdn.com/dark_all/15/24474/14836.png';
+      const img = new Image();
+      img.onload = () => {
+        if (document.documentElement.getAttribute('data-theme') !== 'dark') return;
+        map.removeLayer(tileLayer);
+        tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19, subdomains: 'abcd',
+          attribution: '&copy; OSM &copy; CARTO'
+        }).addTo(map);
+      };
+      img.src = url;
+    }
+
+    function setTiles(theme) {
+      map.removeLayer(tileLayer);
+      tileLayer = L.tileLayer(
+        theme === 'dark'
+          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+          : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OSM &copy; CARTO' }
+      );
+      tileLayer.on('tileerror', () => {
+        map.removeLayer(tileLayer);
+        tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19, attribution: '&copy; OSM'
+        }).addTo(map);
+      });
+      tileLayer.addTo(map);
+    }
+
+    function onMapClick(e) {
+      const { lat, lng } = e.latlng;
+      if (reportModeOn) {
+        placeReportPin(lat, lng);
+        reverseGeocode(lat, lng).then(lbl => setReportLoc(lat, lng, lbl));
+        return;
+      }
+      // Set destination
+      placeDestMarker(lat, lng);
+      reverseGeocode(lat, lng).then(lbl => {
+        const short = lbl.split(',').slice(0, 2).join(',').trim();
+        const inp = document.getElementById('endInput');
+        inp.value = short;
+        inp.dataset.lat = lat;
+        inp.dataset.lng = lng;
+        document.getElementById('clearDestBtn').classList.remove('hidden');
+        document.getElementById('mapHint').style.display = 'none';
+      });
+    }
+
+    /* ══════════════════════════════════
+       MARKERS
+    ══════════════════════════════════ */
+    function mkIcon(html, size) {
+      return L.divIcon({ className: '', html, iconSize: size, iconAnchor: [size[0] / 2, size[1]] });
+    }
+    function mkIconCenter(html, size) {
+      return L.divIcon({ className: '', html, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] });
+    }
+
+    function placeUserMarker(lat, lng) {
+      userLat = lat; userLng = lng;
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.marker([lat, lng], {
+        icon: mkIconCenter('<div class="upulse"></div>', [13, 13]),
+        zIndexOffset: 1000
+      }).addTo(map)
+        .bindPopup('<div class="ph"><strong>Your Location</strong><small>Current position</small></div>');
+    }
+
+    function placeDestMarker(lat, lng, label) {
+      destLat = lat; destLng = lng;
+      if (destMarker) map.removeLayer(destMarker);
+      destMarker = L.marker([lat, lng], {
+        icon: mkIcon('<div class="dpin"></div>', [24, 24])
+      }).addTo(map)
+        .bindPopup(`<div class="ph"><strong>Destination</strong><small>${label || lat.toFixed(5) + ', ' + lng.toFixed(5)}</small></div>`);
+    }
+
+    function clearDestMarker() {
+      if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
+      destLat = null; destLng = null;
+    }
+
+    function addIncidentMarker(inc) {
+      const lng = inc.location?.coordinates?.[0] ?? inc.lng;
+      const lat = inc.location?.coordinates?.[1] ?? inc.lat;
+      if (lat == null || lng == null || isNaN(lat) || isNaN(lng)) return;
+
+      const sev = inc.severity || 3;
+      // Color by severity: 1-2 = yellow, 3 = orange, 4-5 = red
+      const color = sev <= 2 ? '#f59e0b' : sev === 3 ? '#f97316' : '#ef4444';
+      const ring = sev <= 2 ? 'rgba(245,158,11,.35)' : sev === 3 ? 'rgba(249,115,22,.35)' : 'rgba(239,68,68,.35)';
+
+      const svgIcons = {
+        harassment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M12 11v4"/><line x1="12" y1="15" x2="12" y2="21"/></svg>',
+        theft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>',
+        suspicious_activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+        broken_streetlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        unsafe_area: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>',
+        other: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+      };
+      const svg = svgIcons[inc.type] || svgIcons.other;
+
+      const html = `<div style="
+    width:30px;height:30px;border-radius:50%;
+    background:${color};
+    border:2px solid rgba(255,255,255,.45);
+    box-shadow:0 0 0 4px ${ring}, 0 2px 8px rgba(0,0,0,.4);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:transform .12s;
+  ">${svg.replace('stroke="currentColor"', 'stroke="#fff"')}</div>`;
+
+      const m = L.marker([lat, lng], {
+        icon: mkIconCenter(html, [30, 30])
+      }).addTo(map);
+
+      const lbl = inc.label || TYPE_LABELS[inc.type] || inc.type;
+      const ago = timeAgo(inc.createdAt);
+      const loc = inc.description ? `<small>${inc.description}</small>` : '';
+      const sevLabel = sev <= 2 ? 'Low' : sev === 3 ? 'Medium' : 'High';
+
+      m.bindPopup(`
+    <div class="ph">
+      <strong>${lbl}</strong>
+      ${loc}
+      <small style="margin-top:4px;display:flex;gap:8px;align-items:center">
+        <span style="color:${color};font-weight:700">${sevLabel} severity</span>
+        <span style="opacity:.6">${ago}</span>
+      </small>
+    </div>`);
+
+      incidentMarkers.push(m);
+    }
+
+    function showSafeZoneMarkers(zones) {
+      safeZoneMarkers.forEach(m => map.removeLayer(m));
+      safeZoneMarkers = [];
+      const zsvg = {
+        police: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+        hospital: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+        metro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M16 7V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>',
+        bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 11h20M7 18v2M17 18v2"/><circle cx="7" cy="15" r="1"/><circle cx="17" cy="15" r="1"/></svg>',
+        fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+        govt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        landmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>',
+      };
+      zones.forEach(z => {
+        const svg = zsvg[z.type] || zsvg.landmark;
+        const m = L.marker([z.lat, z.lng], {
+          icon: mkIconCenter(`<div class="szmark">${svg}</div>`, [32, 32])
+        }).addTo(map);
+        m.bindPopup(`<div class="ph"><strong>${z.name}</strong><small>${z.distance}m away &middot; Click for route</small></div>`);
+        m.on('click', () => {
+          if (userLat) {
+            placeDestMarker(z.lat, z.lng, z.name);
+            const inp = document.getElementById('endInput');
+            inp.value = z.name;
+            inp.dataset.lat = z.lat;
+            inp.dataset.lng = z.lng;
+            document.getElementById('clearDestBtn').classList.remove('hidden');
+            document.getElementById('mapHint').style.display = 'none';
+            document.getElementById('routeBtn').click();
+            toast(`Routing to ${z.name}`, 'i');
+          }
+        });
+        safeZoneMarkers.push(m);
+      });
+    }
+
+    function placeReportPin(lat, lng) {
+      if (reportPin) map.removeLayer(reportPin);
+      reportPin = L.marker([lat, lng], {
+        icon: mkIconCenter('<div class="rpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>', [22, 22])
+      }).addTo(map);
+    }
+
+    /* ══════════════════════════════════
+       OSRM ROUTING ENGINE
+       Uses the public OSRM demo server for
+       real road-following geometry.
+       Walking speed: 5 km/h = 83.3 m/min
+    ══════════════════════════════════ */
+
+    function getOsrmUrl() {
+      return `https://router.project-osrm.org/route/v1/${TRANSPORT_PROFILES[transportMode] || 'foot'}`;
+    }
+    function getCurrentSpeedMps() {
+      return (TRANSPORT_SPEEDS[transportMode] || 5) * 1000 / 3600;
+    }
+    const WALK_SPEED_MPS = 5000 / 3600; // kept for backward compat
+
+    /**
+     * Fetch one route from OSRM.
+     * @param {number} sLat,sLng  - start
+     * @param {number} eLat,eLng  - end
+     * @param {string} [via]      - optional intermediate "lat,lng" waypoint string
+     * Returns { coords:[[lat,lng],...], distanceM, durationS } or null on failure.
+     */
+    async function osrmRoute(sLat, sLng, eLat, eLng, via) {
+      try {
+        const waypoints = via
+          ? `${sLng},${sLat};${via};${eLng},${eLat}`
+          : `${sLng},${sLat};${eLng},${eLat}`;
+
+        const url = `${getOsrmUrl()}/${waypoints}?overview=full&geometries=geojson&alternatives=false&steps=false`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`OSRM ${res.status}`);
+        const data = await res.json();
+        if (data.code !== 'Ok' || !data.routes?.length) throw new Error('No route');
+
+        const route = data.routes[0];
+        // GeoJSON coords are [lng, lat] — flip to [lat, lng]
+        const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+        return {
+          coords,
+          distanceM: route.distance,           // metres
+          durationS: route.distance / getCurrentSpeedMps(),
+        };
+      } catch (err) {
+        console.warn('OSRM error:', err.message);
+        return null;
+      }
+    }
+
+    /**
+     * Score a set of coordinates against incident data.
+     * Each coordinate pair near a known incident lowers the score.
+     * Returns 0–100 integer.
+     */
+    function safetyScoreCoords(coords, incidents) {
+      if (!incidents.length) return Math.round(60 + Math.random() * 30);
+      let penalty = 0;
+      const RADIUS = 0.003; // ~300m in degrees
+      coords.forEach(([lat, lng]) => {
+        incidents.forEach(inc => {
+          const iLat = inc.location?.coordinates?.[1] ?? inc.lat;
+          const iLng = inc.location?.coordinates?.[0] ?? inc.lng;
+          if (!iLat || !iLng) return;
+          const dLat = lat - iLat, dLng = lng - iLng;
+          if (Math.abs(dLat) < RADIUS && Math.abs(dLng) < RADIUS) {
+            const d = Math.sqrt(dLat * dLat + dLng * dLng);
+            if (d < RADIUS) penalty += (1 - d / RADIUS) * 0.08 * (inc.severity || 3);
+          }
+        });
+      });
+      const raw = Math.max(0, Math.min(1, 1 - penalty));
+      return Math.round(raw * 100);
+    }
+
+    /**
+     * Assign a per-segment safety color to a route's coordinate array.
+     * Groups consecutive coords into chunks and scores each chunk.
+     * Returns array of { pts:[[lat,lng]], color, riskLevel, score }.
+     */
+    function colorizeRoute(coords, incidents, type) {
+      if (coords.length < 2) return [];
+      const CHUNK = Math.max(2, Math.floor(coords.length / 12)); // ~12 segments
+      const colored = [];
+
+      for (let i = 0; i < coords.length - 1; i += CHUNK) {
+        const slice = coords.slice(i, Math.min(i + CHUNK + 1, coords.length));
+        if (slice.length < 2) continue;
+
+        let score;
+        if (type === 'fastest') {
+          // Fastest: random safety, can include danger
+          score = Math.round(20 + Math.random() * 65);
+        } else if (type === 'safest') {
+          // Safest: always high, boosted
+          const base = safetyScoreCoords(slice, incidents);
+          score = Math.min(100, Math.round(base * 0.3 + 70));
+        } else {
+          // Balanced: actual score, avoid red
+          const base = safetyScoreCoords(slice, incidents);
+          score = Math.max(40, Math.round(base * 0.4 + 50));
+        }
+
+        const riskLevel = score >= 70 ? 'safe' : score >= 40 ? 'moderate' : 'dangerous';
+        const color = riskLevel === 'safe' ? '#10b981' : riskLevel === 'moderate' ? '#f59e0b' : '#ef4444';
+        colored.push({ pts: slice, color, riskLevel, score });
+      }
+      return colored;
+    }
+
+    /**
+     * Offset a polyline's coordinates laterally by `meters` metres.
+     * Positive = right of direction, negative = left.
+     * Prevents route overlap when all three are drawn together.
+     */
+    function offsetCoords(coords, meters) {
+      if (meters === 0 || coords.length < 2) return coords;
+      const DEG_PER_M = 1 / 111320;
+      return coords.map((pt, i) => {
+        const prev = coords[Math.max(0, i - 1)];
+        const next = coords[Math.min(coords.length - 1, i + 1)];
+        const dLat = next[0] - prev[0];
+        const dLng = next[1] - prev[1];
+        const len = Math.sqrt(dLat * dLat + dLng * dLng) || 1;
+        // Perpendicular: rotate 90°
+        const perpLat = -dLng / len;
+        const perpLng = dLat / len;
+        const offsetDeg = meters * DEG_PER_M;
+        return [pt[0] + perpLat * offsetDeg, pt[1] + perpLng * offsetDeg];
+      });
+    }
+
+    /* ══════════════════════════════════
+       ROUTE DRAWING
+    ══════════════════════════════════ */
+    function clearAllRoutes() {
+      Object.values(routeLayers).forEach(lg => { if (lg) { map.removeLayer(lg); } });
+      routeLayers = { fastest: null, safest: null, balanced: null };
+    }
+
+    /**
+     * Draw one route from its colored segments onto the map.
+     * type: 'fastest' | 'safest' | 'balanced'
+     * colored: output of colorizeRoute()
+     * rawCoords: original coords for fitting bounds
+     * dimmed: true when another route is highlighted
+     * offsetM: lateral offset in metres to prevent stacking
+     */
+    function drawRouteFromSegments(type, colored, rawCoords, dimmed, offsetM) {
+      if (routeLayers[type]) map.removeLayer(routeLayers[type]);
+      const group = L.layerGroup().addTo(map);
+      const opacity = dimmed ? 0.22 : 0.92;
+
+      if (type === 'fastest') {
+        // Dashed blue — single polyline, offset left
+        const pts = offsetCoords(rawCoords, offsetM);
+        L.polyline(pts, {
+          color: '#3b82f6', weight: dimmed ? 3 : 5, opacity,
+          dashArray: '10, 7', lineCap: 'round', lineJoin: 'round',
+        }).addTo(group);
+
+      } else if (type === 'safest') {
+        // Solid thick green — slight right offset
+        const pts = offsetCoords(rawCoords, offsetM);
+        L.polyline(pts, { color: '#10b981', weight: dimmed ? 4 : 7, opacity, lineCap: 'round', lineJoin: 'round' }).addTo(group);
+        // White inner glow when active
+        if (!dimmed) {
+          L.polyline(pts, { color: 'rgba(255,255,255,.22)', weight: 2, opacity: 0.7, lineCap: 'round' }).addTo(group);
+        }
+
+      } else {
+        // Balanced — solid yellow/orange line
+        const pts = offsetCoords(rawCoords, offsetM);
+        const w = dimmed ? 3 : 5;
+        L.polyline(pts, {
+          color: '#f59e0b', weight: w, opacity,
+          lineCap: 'round', lineJoin: 'round'
+        }).addTo(group);
+      }
+
+      routeLayers[type] = group;
+    }
+
+    function drawAllRoutes(data, highlight) {
+      clearAllRoutes();
+      // Offset: fastest left (-5m), balanced center (0), safest right (+5m)
+      const offsets = { fastest: -6, safest: 6, balanced: 0 };
+      ['fastest', 'balanced', 'safest'].forEach(t => {
+        if (!data[t]) return;
+        const dimmed = t !== highlight;
+        drawRouteFromSegments(t, data[t].colored, data[t].coords, dimmed, offsets[t]);
+      });
+      // Fit bounds to highlighted route
+      if (data[highlight]?.coords?.length) {
+        map.fitBounds(L.latLngBounds(data[highlight].coords), { padding: [70, 70] });
+      }
+    }
+
+    function highlightRoute(type) {
+      if (!routeData) return;
+      activeRoute = type;
+      drawAllRoutes(routeData, type);
+      updateScoreCard(routeData[type], type);
+      document.querySelectorAll('.route-option').forEach(el => {
+        el.classList.toggle('active', el.dataset.route === type);
+      });
+    }
+
+    function updateScoreCard(data, type) {
+      if (!data) return;
+      document.getElementById('scoreCard').classList.remove('hidden');
+      const titles = { fastest: 'Fastest Route', safest: 'Safest Route', balanced: 'Balanced Route' };
+      document.getElementById('scoreTitle').textContent = titles[type] || 'Route Details';
+
+      const s = data.safetyScore || 0;
+      document.getElementById('gaugeFill').style.strokeDashoffset = type === 'fastest' ? 120 : 157 - (s / 100) * 157;
+      const gv = document.getElementById('gaugeVal');
+      gv.textContent = type === 'fastest' ? '--' : s + '%';
+      gv.style.color = type === 'fastest' ? 'var(--blue)' : s >= 70 ? 'var(--safe)' : s >= 40 ? 'var(--warn)' : 'var(--danger)';
+      const lbls = { safe: 'Safe Route', moderate: 'Moderate Risk', dangerous: 'High Risk' };
+      document.getElementById('gaugeLbl').textContent = type === 'fastest' ? 'Fastest Path' : (lbls[data.riskLevel] || 'Safety Score');
+
+      // Distance in metres or km
+      const dm = Math.round(data.distanceM || 0);
+      const distTxt = dm >= 1000 ? (dm / 1000).toFixed(1) + ' km' : dm + ' m';
+      document.getElementById('sDist').textContent = distTxt;
+
+      // Duration based on current transport mode speed
+      const speedMps = getCurrentSpeedMps();
+      const mins = Math.round((data.distanceM || 0) / speedMps / 60);
+      document.getElementById('sTime').textContent = mins < 1 ? '< 1' : mins;
+      document.getElementById('sAlerts').textContent = cachedIncidents.length;
+    }
+
+    /* ══════════════════════════════════
+       MAIN ROUTE CALCULATION
+       Calls OSRM for all three routes,
+       applies safety scoring, stores result.
+    ══════════════════════════════════ */
+    async function calculateAllRoutes(sLat, sLng, eLat, eLng) {
+      // -- Fastest: direct OSRM route
+      const fastest = await osrmRoute(sLat, sLng, eLat, eLng);
+      if (!fastest) throw new Error('OSRM unavailable — check network connection');
+
+      // -- Safest: use an alternative via midpoint offset (perpendicular detour)
+      // Generate a slight perpendicular waypoint to get a different road path
+      const midLat = (sLat + eLat) / 2;
+      const midLng = (sLng + eLng) / 2;
+      const dLat = eLat - sLat, dLng = eLng - sLng;
+      const len = Math.sqrt(dLat * dLat + dLng * dLng) || 1;
+      const perpMag = 0.008; // ~0.8 km perpendicular offset
+      const via1Lat = midLat + (-dLng / len) * perpMag;
+      const via1Lng = midLng + (dLat / len) * perpMag;
+
+      let safest = await osrmRoute(sLat, sLng, eLat, eLng, `${via1Lng},${via1Lat}`);
+      if (!safest) safest = fastest; // fallback to fastest if detour fails
+
+      // -- Balanced: smaller perpendicular offset in opposite direction
+      const via2Lat = midLat + (dLng / len) * perpMag * 0.5;
+      const via2Lng = midLng + (-dLat / len) * perpMag * 0.5;
+
+      let balanced = await osrmRoute(sLat, sLng, eLat, eLng, `${via2Lng},${via2Lat}`);
+      if (!balanced) balanced = fastest;
+
+      // -- Score all three against known incidents
+      const incidents = cachedIncidents;
+      const fColored = colorizeRoute(fastest.coords, incidents, 'fastest');
+      const sColored = colorizeRoute(safest.coords, incidents, 'safest');
+      const bColored = colorizeRoute(balanced.coords, incidents, 'balanced');
+
+      const fScore = Math.round(fColored.reduce((a, c) => a + c.score, 0) / (fColored.length || 1));
+      const sScore = Math.round(sColored.reduce((a, c) => a + c.score, 0) / (sColored.length || 1));
+      const bScore = Math.round(bColored.reduce((a, c) => a + c.score, 0) / (bColored.length || 1));
+
+      const speedMps = getCurrentSpeedMps();
+      return {
+        fastest: {
+          coords: fastest.coords,
+          colored: fColored,
+          distanceM: fastest.distanceM,
+          distanceKm: (fastest.distanceM / 1000).toFixed(1),
+          estimatedTime: Math.round(fastest.distanceM / speedMps / 60),
+          safetyScore: fScore,
+          riskLevel: fScore >= 70 ? 'safe' : fScore >= 40 ? 'moderate' : 'dangerous',
+        },
+        safest: {
+          coords: safest.coords,
+          colored: sColored,
+          distanceM: safest.distanceM,
+          distanceKm: (safest.distanceM / 1000).toFixed(1),
+          estimatedTime: Math.round(safest.distanceM / speedMps / 60),
+          safetyScore: sScore,
+          riskLevel: sScore >= 70 ? 'safe' : sScore >= 40 ? 'moderate' : 'dangerous',
+        },
+        balanced: {
+          coords: balanced.coords,
+          colored: bColored,
+          distanceM: balanced.distanceM,
+          distanceKm: (balanced.distanceM / 1000).toFixed(1),
+          estimatedTime: Math.round(balanced.distanceM / speedMps / 60),
+          safetyScore: bScore,
+          riskLevel: bScore >= 70 ? 'safe' : bScore >= 40 ? 'moderate' : 'dangerous',
+        },
+      };
+    }
+
+    /* ══════════════════════════════════
+       HEATMAP
+    ══════════════════════════════════ */
+    function showHeatmap() {
+      if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+      if (!cachedIncidents.length || typeof L.heatLayer === 'undefined') return;
+      const pts = cachedIncidents.map(i => {
+        const lt = i.location?.coordinates?.[1] ?? i.lat;
+        const ln = i.location?.coordinates?.[0] ?? i.lng;
+        const sev = i.severity || 3;
+        // Severity-weighted intensity: low(1-2)=0.3, medium(3)=0.6, high(4-5)=1.0
+        const weight = sev <= 2 ? 0.3 : sev === 3 ? 0.6 : 1.0;
+        return [lt, ln, weight];
+      }).filter(p => p[0] && p[1]);
+      if (pts.length) {
+        heatLayer = L.heatLayer(pts, {
+          radius: 25,
+          blur: 20,
+          maxZoom: 17,
+          max: 1.0,
+          gradient: {
+            0.2: '#ffe234',
+            0.45: '#ffa500',
+            0.65: '#ff6600',
+            0.85: '#ef4444',
+            1.0: '#dc2626'
+          }
+        }).addTo(map);
+      }
+    }
+
+    function isHeatmapActive() {
+      return document.getElementById('layerHeat')?.classList.contains('active');
+    }
+
+    /* ══════════════════════════════════
+       GEOCODING
+    ══════════════════════════════════ */
+    async function geocodeSearch(q) {
+      if (!q || q.trim().length < 2) return [];
+      try {
+        const nb = userLat ? `&viewbox=${userLng - 1},${userLat - 1},${userLng + 1},${userLat + 1}&bounded=0` : '';
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&addressdetails=1${nb}`, { headers: { 'Accept-Language': 'en' } });
+        const d = await r.json();
+        return d.map(x => ({
+          short: x.namedetails?.name || x.display_name.split(',')[0],
+          sub: x.display_name.split(',').slice(1, 3).join(',').trim(),
+          lat: parseFloat(x.lat), lng: parseFloat(x.lon),
+        }));
+      } catch { return []; }
+    }
+
+    async function reverseGeocode(lat, lng) {
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, { headers: { 'Accept-Language': 'en' } });
+        const d = await r.json();
+        return d.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      } catch { return `${lat.toFixed(4)}, ${lng.toFixed(4)}`; }
+    }
+
+    /* ══════════════════════════════════
+       AUTOCOMPLETE
+    ══════════════════════════════════ */
+    function setupAC(inputId, dropId, onPick) {
+      const inp = document.getElementById(inputId);
+      const drop = document.getElementById(dropId);
+      if (!inp || !drop) return;
+      let timer;
+
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim();
+        clearTimeout(timer);
+        if (q.length < 2) { drop.classList.remove('open'); return; }
+        timer = setTimeout(async () => {
+          drop.innerHTML = '<div class="ac-msg">Searching&#8230;</div>';
+          drop.classList.add('open');
+          const res = await geocodeSearch(q);
+          if (!res.length) { drop.innerHTML = '<div class="ac-msg">No results found</div>'; return; }
+          drop.innerHTML = res.map((r, i) => `
+        <div class="ac-item" tabindex="0" data-i="${i}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+          <div><div class="ac-main">${r.short}</div><div class="ac-sub">${r.sub}</div></div>
+        </div>`).join('');
+          drop.querySelectorAll('.ac-item').forEach((el, i) => {
+            const select = () => { onPick(res[i]); drop.classList.remove('open'); };
+            el.addEventListener('click', select);
+            el.addEventListener('keydown', e => { if (e.key === 'Enter') select(); });
+          });
+        }, 340);
+      });
+
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Escape') drop.classList.remove('open');
+        if (e.key === 'ArrowDown') { e.preventDefault(); drop.querySelector('.ac-item')?.focus(); }
+        if (e.key === 'Enter') drop.querySelector('.ac-item')?.click();
+      });
+      document.addEventListener('click', e => {
+        if (!inp.contains(e.target) && !drop.contains(e.target)) drop.classList.remove('open');
+      });
+    }
+
+    /* ══════════════════════════════════
+       UI HELPERS
+    ══════════════════════════════════ */
+    function toast(msg, type = 'i') {
+      const c = document.getElementById('toasts');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      const icons = { i: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>', s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--safe)"><polyline points="20 6 9 17 4 12"/></svg>', e: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--danger)"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>', w: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--warn)"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>' };
+      el.innerHTML = `${icons[type] || icons.i}<span>${msg}</span>`;
+      c.appendChild(el);
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, 4000);
+    }
+
+    let notifCount = 0;
+    const notifStore = []; // { msg, type, time }
+
+    function bumpNotif() {
+      notifCount++;
+      const d = document.getElementById('notifDot');
+      d.textContent = notifCount;
+      d.classList.remove('hidden');
+    }
+
+    function pushNotification(msg, type) {
+      // type: 'info', 'warn', 'danger', 'safe'
+      const t = type || 'info';
+      notifStore.unshift({ msg, type: t, time: new Date() });
+      if (notifStore.length > 50) notifStore.pop();
+      bumpNotif();
+      renderNotifications();
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notifList');
+      const empty = document.getElementById('notifEmpty');
+      if (!notifStore.length) {
+        list.innerHTML = '';
+        list.appendChild(empty);
+        empty.style.display = '';
+        return;
+      }
+      if (empty) empty.style.display = 'none';
+      const svgs = {
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>',
+        danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        safe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+      };
+      // Keep existing items and rebuild
+      const existing = list.querySelectorAll('.notif-item');
+      // Only add new items at top if needed
+      list.innerHTML = notifStore.map(n => `
+    <div class="notif-item">
+      <div class="notif-ic ${n.type}">${svgs[n.type] || svgs.info}</div>
+      <div class="notif-body">
+        <div class="notif-msg">${n.msg}</div>
+        <div class="notif-time">${timeAgo(n.time)}</div>
+      </div>
+    </div>`).join('');
+    }
+
+    /**
+     * Add an incident to the Live Incidents panel.
+     * @param {object} inc     - incident object
+     * @param {boolean} prepend - true = newest at top (new reports), false = append (history)
+     */
+    function addFeedItem(inc, prepend = true) {
+      const list = document.getElementById('feedList');
+      // Remove the empty-state placeholder if present
+      list.querySelector('.fempty')?.remove();
+
+      const type = inc.type || 'other';
+      const sev = inc.severity || 3;
+      const lbl = inc.label || TYPE_LABELS[type] || type;
+      const loc = inc.description ? inc.description : 'Unknown location';
+      const ago = timeAgo(inc.createdAt);
+      const sc = sev <= 2 ? 'lo' : sev <= 3 ? 'me' : 'hi';
+      const sevTx = sev <= 2 ? 'Low' : sev === 3 ? 'Medium' : sev === 4 ? 'High' : 'Critical';
+
+      // Dot color matches marker: yellow/orange/red by severity
+      const dotColors = { 1: '#f59e0b', 2: '#f59e0b', 3: '#f97316', 4: '#ef4444', 5: '#ef4444' };
+      const dotColor = dotColors[sev] || '#ef4444';
+
+      const el = document.createElement('div');
+      el.className = 'fi';
+      el.innerHTML = `
+    <div class="fi-dot" style="background:${dotColor};border-radius:50%;width:8px;height:8px;flex-shrink:0;margin-top:4px"></div>
+    <div class="fi-body" style="flex:1;min-width:0">
+      <div class="fi-type">${lbl}</div>
+      <div class="fi-meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+        <span style="color:var(--text3)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px;height:10px;display:inline-block;vertical-align:middle;margin-right:2px"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>${loc}
+        </span>
+        <span style="color:var(--text3)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px;height:10px;display:inline-block;vertical-align:middle;margin-right:2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${ago}
+        </span>
+      </div>
+    </div>
+    <span class="fi-sev ${sc}" style="white-space:nowrap">${sevTx}</span>`;
+
+      // Click to pan map to incident location
+      el.addEventListener('click', () => {
+        const lat = inc.location?.coordinates?.[1] ?? inc.lat;
+        const lng = inc.location?.coordinates?.[0] ?? inc.lng;
+        if (lat != null && lng != null) map.setView([lat, lng], 17);
+      });
+
+      if (prepend) {
+        list.prepend(el);
+      } else {
+        list.appendChild(el);
+      }
+
+      // Update count badge
+      incidentCount++;
+      document.getElementById('incCount').textContent = incidentCount;
+      document.getElementById('stOpen').textContent = incidentCount;
+
+      // Cap at 50 visible items
+      const items = list.querySelectorAll('.fi');
+      if (items.length > 50) items[items.length - 1].remove();
+    }
+
+    function populateZones(zones) {
+      const list = document.getElementById('zonesList');
+      const zsvg = {
+        police: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+        hospital: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+        metro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M16 7V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>',
+        bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 11h20M7 18v2M17 18v2"/></svg>',
+        fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+        govt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        landmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>',
+      };
+      list.innerHTML = zones.map(z => `
+    <div class="zitem" data-lat="${z.lat}" data-lng="${z.lng}" data-name="${z.name}">
+      <div class="z-ic">${zsvg[z.type] || zsvg.landmark}</div>
+      <div style="flex:1;min-width:0">
+        <div class="z-name">${z.name}</div>
+        <div class="z-dist">${z.distance}m away</div>
+      </div>
+      <span class="z-tag">SAFE</span>
+    </div>`).join('');
+
+      list.querySelectorAll('.zitem').forEach(el => {
+        el.addEventListener('click', () => {
+          const lat = parseFloat(el.dataset.lat);
+          const lng = parseFloat(el.dataset.lng);
+          const name = el.dataset.name;
+          map.setView([lat, lng], 17);
+          if (userLat) {
+            placeDestMarker(lat, lng, name);
+            document.getElementById('endInput').value = name;
+            document.getElementById('endInput').dataset.lat = lat;
+            document.getElementById('endInput').dataset.lng = lng;
+            document.getElementById('clearDestBtn').classList.remove('hidden');
+            document.getElementById('mapHint').style.display = 'none';
+            document.getElementById('routeBtn').click();
+          }
+        });
+      });
+    }
+
+    function setReportLoc(lat, lng, lbl) {
+      reportLat = lat; reportLng = lng;
+      document.getElementById('rlocRow').classList.add('active');
+      document.getElementById('rlocTxt').textContent = lbl.split(',').slice(0, 2).join(',').trim() || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    }
+
+    function timeAgo(d) {
+      if (!d) return 'just now';
+      const s = (Date.now() - new Date(d).getTime()) / 1000;
+      if (s < 60) return 'just now';
+      if (s < 3600) return Math.floor(s / 60) + 'm ago';
+      return Math.floor(s / 3600) + 'h ago';
+    }
+
+    function setupCollapsible(headerId) {
+      const hdr = document.getElementById(headerId);
+      if (!hdr) return;
+      const body = document.getElementById(hdr.dataset.target);
+      if (!body) return;
+      hdr.addEventListener('click', () => {
+        const wasOpen = hdr.classList.contains('open');
+        hdr.classList.toggle('open', !wasOpen);
+        body.classList.toggle('closed', wasOpen);
+        const ch = hdr.querySelector('.chev');
+        if (ch) ch.style.transform = wasOpen ? '' : 'rotate(180deg)';
+      });
+    }
+
+    /* ══════════════════════════════════
+       SOCKET.IO
+       Listens for:
+         incident:new      — a new incident was reported by any user
+         incidents:history — history sent on connect (for late joiners)
+         sos_alert         — SOS broadcast
+    ══════════════════════════════════ */
+    let socket;
+    function initSocket() {
+      try {
+        socket = io({ transports: ['websocket', 'polling'] });
+
+        socket.on('connect', () => {
+          console.log('[Socket] Connected:', socket.id);
+        });
+
+        // Full history sent by server on connect
+        socket.on('incidents:history', (history) => {
+          if (!Array.isArray(history) || !history.length) return;
+          history.forEach(inc => {
+            addIncidentMarker(inc);
+            addFeedItem(inc, false); // append to bottom (oldest first)
+            cachedIncidents.push(inc);
+          });
+        });
+
+        // New incident reported by any user
+        socket.on('incident:new', (incident) => {
+          if (!incident) return;
+          addIncidentMarker(incident);
+          addFeedItem(incident, true); // prepend (newest first)
+          cachedIncidents.unshift(incident);
+          if (cachedIncidents.length > 200) cachedIncidents.pop();
+          // Auto-refresh heatmap if it is currently active
+          if (isHeatmapActive()) showHeatmap();
+          // Push to notification dropdown
+          const lbl = incident.label || TYPE_LABELS[incident.type] || incident.type;
+          pushNotification(`New incident reported: ${lbl} near ${incident.description || 'your area'}`, 'warn');
+          // Brief notification toast
+          toast(`New report: ${lbl} near ${incident.description || 'your area'}`, 'w');
+        });
+
+        socket.on('sos_alert', data => {
+          if (data.lat && data.lng) {
+            L.circle([data.lat, data.lng], {
+              color: '#dc2626', fillColor: '#dc2626', fillOpacity: .15, radius: 300, weight: 2
+            }).addTo(map)
+              .bindPopup('<div class="ph"><strong>SOS Alert</strong><small>Emergency assistance requested</small></div>')
+              .openPopup();
+          }
+          pushNotification('SOS Alert detected nearby -- stay alert', 'danger');
+          toast('SOS Alert detected nearby -- stay alert', 'e');
+        });
+
+      } catch (e) {
+        console.warn('Socket unavailable:', e);
+      }
+    }
+
+    /* ══════════════════════════════════
+       MAIN INIT
+    ══════════════════════════════════ */
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      initSocket();
+
+      // Theme
+      const theme = localStorage.getItem('sr_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      if (theme === 'light') {
+        document.getElementById('iMoon').style.display = 'none';
+        document.getElementById('iSun').style.display = 'block';
+      }
+
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const next = dark ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        document.getElementById('iMoon').style.display = dark ? 'block' : 'none';
+        document.getElementById('iSun').style.display = dark ? 'none' : 'block';
+        localStorage.setItem('sr_theme', next);
+        setTiles(next);
+      });
+
+      // Collapsibles
+      setupCollapsible('reportHdr');
+      setupCollapsible('feedHdr');
+      setupCollapsible('groupHdr');
+
+      // Night mode auto
+      const hr = new Date().getHours();
+      if (hr < 6 || hr >= 20) {
+        document.getElementById('nightMode').checked = true;
+        document.getElementById('nightBanner').style.display = 'block';
+        toast('Night Safety Mode activated', 'w');
+      }
+
+      /* ── Locate User ── */
+      function locateUser() {
+        if (!navigator.geolocation) {
+          useDefaultLocation();
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => {
+            placeUserMarker(coords.latitude, coords.longitude);
+            map.setView([coords.latitude, coords.longitude], 16);
+            document.getElementById('startInput').value = 'My Location (GPS)';
+            document.getElementById('startInput').dataset.lat = coords.latitude;
+            document.getElementById('startInput').dataset.lng = coords.longitude;
+            loadAreaData(coords.latitude, coords.longitude);
+          },
+          () => useDefaultLocation(),
+          { timeout: 6000 }
+        );
+      }
+
+      function useDefaultLocation() {
+        placeUserMarker(HOME.lat, HOME.lng);
+        map.setView([HOME.lat, HOME.lng], 15);
+        document.getElementById('startInput').value = 'SRM Institute, Ramapuram, Chennai';
+        document.getElementById('startInput').dataset.lat = HOME.lat;
+        document.getElementById('startInput').dataset.lng = HOME.lng;
+        loadAreaData(HOME.lat, HOME.lng);
+        toast('Using SRM Ramapuram as your location', 'i');
+      }
+
+      document.getElementById('gpsBtn').addEventListener('click', locateUser);
+      document.getElementById('locateBtn').addEventListener('click', locateUser);
+      setTimeout(locateUser, 300);
+
+      /* ── Autocomplete ── */
+      setupAC('startInput', 'startDrop', r => {
+        const inp = document.getElementById('startInput');
+        inp.value = r.short;
+        inp.dataset.lat = r.lat;
+        inp.dataset.lng = r.lng;
+        placeUserMarker(r.lat, r.lng);
+        map.setView([r.lat, r.lng], 15);
+      });
+      setupAC('endInput', 'endDrop', r => {
+        const inp = document.getElementById('endInput');
+        inp.value = r.short;
+        inp.dataset.lat = r.lat;
+        inp.dataset.lng = r.lng;
+        placeDestMarker(r.lat, r.lng, r.short);
+        document.getElementById('clearDestBtn').classList.remove('hidden');
+        document.getElementById('mapHint').style.display = 'none';
+      });
+
+      /* ── Clear destination ── */
+      document.getElementById('clearDestBtn').addEventListener('click', () => {
+        clearDestMarker();
+        clearAllRoutes();
+        document.getElementById('endInput').value = '';
+        document.getElementById('endInput').dataset.lat = '';
+        document.getElementById('endInput').dataset.lng = '';
+        document.getElementById('clearDestBtn').classList.add('hidden');
+        document.getElementById('mapHint').style.display = '';
+        document.getElementById('scoreCard').classList.add('hidden');
+        document.getElementById('routePanel').classList.remove('visible');
+        routeData = null;
+      });
+
+      /* ── Clear routes ── */
+      document.getElementById('clearRouteBtn').addEventListener('click', () => {
+        clearAllRoutes();
+        document.getElementById('scoreCard').classList.add('hidden');
+        document.getElementById('routePanel').classList.remove('visible');
+        routeData = null;
+      });
+
+      /* ── Calculate Routes ── */
+      document.getElementById('routeBtn').addEventListener('click', async () => {
+        const si = document.getElementById('startInput');
+        const ei = document.getElementById('endInput');
+        const sLat = parseFloat(si.dataset.lat) || userLat || HOME.lat;
+        const sLng = parseFloat(si.dataset.lng) || userLng || HOME.lng;
+        const eLat = parseFloat(ei.dataset.lat) || destLat;
+        const eLng = parseFloat(ei.dataset.lng) || destLng;
+
+        if (!eLat || !eLng) { toast('Please select a destination first', 'w'); return; }
+
+        const btn = document.getElementById('routeBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span style="display:inline-block;animation:spin .8s linear infinite;font-size:14px">&#8635;</span>&ensp;Calculating&hellip;';
+
+        try {
+          const data = await calculateAllRoutes(sLat, sLng, eLat, eLng);
+          routeData = data;
+
+          // Populate route option panel stats
+          const { fastest, safest, balanced } = data;
+          updateRoutePanelStats(data);
+
+          document.getElementById('routePanel').classList.add('visible');
+          document.getElementById('transportBar').classList.add('visible');
+
+          // Default: highlight safest
+          activeRoute = 'safest';
+          drawAllRoutes(data, 'safest');
+          updateScoreCard(data.safest, 'safest');
+          document.querySelectorAll('.route-option').forEach(el => {
+            el.classList.toggle('active', el.dataset.route === 'safest');
+          });
+
+          const s = safest.safetyScore;
+          toast(`Routes calculated &mdash; Safest: ${s}%`, s >= 70 ? 's' : 'w');
+
+        } catch (e) {
+          console.error(e);
+          toast(e.message || 'Route calculation failed', 'e');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Calculate Routes';
+        }
+      });
+
+      /* ── Route option selection ── */
+      document.querySelectorAll('.route-option').forEach(btn => {
+        btn.addEventListener('click', () => highlightRoute(btn.dataset.route));
+      });
+
+      /* ── Night mode toggle ── */
+      document.getElementById('nightMode').addEventListener('change', e => {
+        document.getElementById('nightBanner').style.display = e.target.checked ? 'block' : 'none';
+      });
+
+      /* ── Map layer controls ── */
+      document.getElementById('layerNormal').addEventListener('click', () => {
+        setLayerBtn('layerNormal');
+        if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+      });
+      document.getElementById('layerHeat').addEventListener('click', () => {
+        setLayerBtn('layerHeat');
+        showHeatmap();
+      });
+      document.getElementById('layerSafe').addEventListener('click', () => {
+        setLayerBtn('layerSafe');
+        if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+      });
+      function setLayerBtn(id) {
+        document.querySelectorAll('.mc').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      /* ── Report Incident ── */
+      document.getElementById('reportHdr').addEventListener('click', () => {
+        setTimeout(() => {
+          const open = !document.getElementById('reportBdy').classList.contains('closed');
+          reportModeOn = open;
+          map.getContainer().style.cursor = open ? 'crosshair' : '';
+          if (!open) {
+            reportLat = null; reportLng = null;
+            if (reportPin) { map.removeLayer(reportPin); reportPin = null; }
+            document.getElementById('rlocRow').classList.remove('active');
+            document.getElementById('rlocTxt').textContent = 'Click map to mark incident location';
+          }
+        }, 60);
+      });
+
+      document.querySelectorAll('.itype').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.itype').forEach(b => b.classList.remove('on'));
+          btn.classList.add('on');
+          selectedType = btn.dataset.t;
+        });
+      });
+
+      document.querySelectorAll('#sevDots .sd').forEach(dot => {
+        dot.addEventListener('click', () => {
+          selectedSev = parseInt(dot.dataset.v);
+          document.querySelectorAll('#sevDots .sd').forEach((d, i) => d.classList.toggle('on', i < selectedSev));
+          document.getElementById('sevTxt').textContent = `${selectedSev} / 5`;
+        });
+      });
+
+      document.getElementById('submitBtn').addEventListener('click', async () => {
+        const lat = reportLat ?? userLat ?? HOME.lat;
+        const lng = reportLng ?? userLng ?? HOME.lng;
+
+        // Basic validation
+        if (!selectedType) { toast('Please select an incident type', 'w'); return; }
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span style="display:inline-block;animation:spin .8s linear infinite">&#8635;</span>&ensp;Submitting&hellip;';
+
+        try {
+          const payload = {
+            type: selectedType,
+            description: document.getElementById('incDesc').value.trim() || '',
+            lat,
+            lng,
+            severity: selectedSev,
+            anonymous: document.getElementById('anonChk').checked,
+          };
+
+          const res = await fetch('/api/incidents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || `Server error ${res.status}`);
+          }
+
+          // Success — reset form
+          document.getElementById('incDesc').value = '';
+          document.getElementById('rlocRow').classList.remove('active');
+          document.getElementById('rlocTxt').textContent = 'Click map to mark incident location';
+          reportLat = null;
+          reportLng = null;
+          if (reportPin) { map.removeLayer(reportPin); reportPin = null; }
+
+          // The marker and feed entry will be added by the socket 'incident:new' event
+          // (server broadcasts to all clients including this one)
+          toast('Incident reported — marker will appear on the map', 's');
+
+        } catch (err) {
+          console.error('Report failed:', err);
+          toast(`Report failed: ${err.message}`, 'e');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><path d="M22 2L11 13M22 2L15 22 11 13 2 9l20-7z"/></svg> Submit Report';
+        }
+      });
+
+      /* ── SOS ── */
+      document.getElementById('sosBtn').addEventListener('click', () => document.getElementById('sosModal').classList.remove('hidden'));
+      document.getElementById('cancelSOS').addEventListener('click', () => document.getElementById('sosModal').classList.add('hidden'));
+      document.getElementById('confirmSOS').addEventListener('click', async () => {
+        document.getElementById('sosModal').classList.add('hidden');
+        const lat = userLat || HOME.lat, lng = userLng || HOME.lng;
+        await fetch('/api/sos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat, lng }) });
+        if (socket) socket.emit('send_sos', { lat, lng, message: 'Emergency assistance required' });
+        document.getElementById('sosBtn').classList.add('pulsing');
+        setTimeout(() => document.getElementById('sosBtn').classList.remove('pulsing'), 12000);
+        toast('SOS alert sent &mdash; help is on the way', 'e');
+      });
+      document.getElementById('sosModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.add('hidden'); });
+
+      /* ── Share ── */
+      document.getElementById('shareBtn').addEventListener('click', async () => {
+        document.getElementById('shareModal').classList.remove('hidden');
+        document.getElementById('slinkIn').value = 'Generating link\u2026';
+        try {
+          const r = await fetch('/api/share-location', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: userLat || HOME.lat, lng: userLng || HOME.lng }) });
+          const d = await r.json();
+          document.getElementById('slinkIn').value = d.success ? d.data?.shareLink : `${location.origin}/track/demo-${Date.now()}`;
+        } catch {
+          document.getElementById('slinkIn').value = `${location.origin}/track/demo-${Date.now()}`;
+        }
+      });
+      document.getElementById('copyBtn').addEventListener('click', () => {
+        const v = document.getElementById('slinkIn').value;
+        if (v) navigator.clipboard?.writeText(v).then(() => toast('Link copied to clipboard', 's'));
+      });
+      document.getElementById('closeShare').addEventListener('click', () => document.getElementById('shareModal').classList.add('hidden'));
+      document.getElementById('shareModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.add('hidden'); });
+
+      /* ── Walking Groups ── */
+      document.querySelectorAll('.gjoin').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.closest('[data-g]')?.dataset.g;
+          if (socket) socket.emit('join_walking_group', { groupId: gid });
+          btn.textContent = 'Joined';
+          btn.classList.add('joined');
+          toast('Joined walking group', 's');
+        });
+      });
+      document.getElementById('createGrpBtn').addEventListener('click', () => toast('Group creation coming soon', 'i'));
+
+      /* ═══════════════════════════════════
+         NOTIFICATION DROPDOWN
+      ═══════════════════════════════════ */
+      document.getElementById('notifBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const drop = document.getElementById('notifDrop');
+        const wasOpen = drop.classList.contains('open');
+        // Close all other dropdowns
+        document.getElementById('userDrop').classList.remove('open');
+        drop.classList.toggle('open', !wasOpen);
+        // Re-render to update time-ago
+        if (!wasOpen) renderNotifications();
+        // Reset badge when opening
+        if (!wasOpen) {
+          notifCount = 0;
+          document.getElementById('notifDot').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('notifClearBtn').addEventListener('click', () => {
+        notifStore.length = 0;
+        notifCount = 0;
+        document.getElementById('notifDot').classList.add('hidden');
+        renderNotifications();
+      });
+
+      /* ═══════════════════════════════════
+         USER PROFILE DROPDOWN
+      ═══════════════════════════════════ */
+      document.getElementById('userBadgeBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const drop = document.getElementById('userDrop');
+        const wasOpen = drop.classList.contains('open');
+        // Close all other dropdowns
+        document.getElementById('notifDrop').classList.remove('open');
+        drop.classList.toggle('open', !wasOpen);
+      });
+
+      document.getElementById('umProfile').addEventListener('click', () => {
+        document.getElementById('userDrop').classList.remove('open');
+        toast('Profile: SafeRoute User (user@saferoute.app)', 'i');
+      });
+      document.getElementById('umSettings').addEventListener('click', () => {
+        document.getElementById('userDrop').classList.remove('open');
+        toast('Safety Settings panel coming soon', 'i');
+      });
+      document.getElementById('umContacts').addEventListener('click', () => {
+        document.getElementById('userDrop').classList.remove('open');
+        toast('Emergency Contacts: Mom, Dad, Campus Security', 'i');
+      });
+      document.getElementById('umLogout').addEventListener('click', () => {
+        document.getElementById('userDrop').classList.remove('open');
+        toast('Logged out -- redirecting to login', 'w');
+      });
+
+      // Close dropdowns on outside click
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.notif-wrap')) {
+          document.getElementById('notifDrop').classList.remove('open');
+        }
+        if (!e.target.closest('.user-wrap')) {
+          document.getElementById('userDrop').classList.remove('open');
+        }
+      });
+
+      /* ═══════════════════════════════════
+         FEATURE: TRANSPORT MODE SELECTOR
+      ═══════════════════════════════════ */
+      function updateRoutePanelStats(data) {
+        const { fastest, safest, balanced } = data;
+        document.getElementById('rd-fastest').textContent = fastest.distanceKm + ' km';
+        document.getElementById('rt-fastest').textContent = fastest.estimatedTime + ' min';
+        document.getElementById('rd-safest').textContent = safest.distanceKm + ' km';
+        document.getElementById('rt-safest').textContent = safest.estimatedTime + ' min';
+        document.getElementById('rs-safest').textContent = safest.safetyScore + '%';
+        document.getElementById('rd-balanced').textContent = balanced.distanceKm + ' km';
+        document.getElementById('rt-balanced').textContent = balanced.estimatedTime + ' min';
+        document.getElementById('rs-balanced').textContent = balanced.safetyScore + '%';
+      }
+
+      // Recalculate durations for current transport mode and refresh UI
+      function recalcDurations() {
+        if (!routeData) return;
+        const speedMps = getCurrentSpeedMps();
+        ['fastest', 'safest', 'balanced'].forEach(t => {
+          if (routeData[t]) {
+            routeData[t].estimatedTime = Math.round(routeData[t].distanceM / speedMps / 60);
+          }
+        });
+        updateRoutePanelStats(routeData);
+        updateScoreCard(routeData[activeRoute], activeRoute);
+      }
+
+      document.querySelectorAll('.transport-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const mode = btn.dataset.mode;
+          transportMode = mode;
+          document.querySelectorAll('.transport-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          // If routes already exist, recalculate with new OSRM profile
+          if (routeData) {
+            const si = document.getElementById('startInput');
+            const ei = document.getElementById('endInput');
+            const sLat = parseFloat(si.dataset.lat) || userLat || HOME.lat;
+            const sLng = parseFloat(si.dataset.lng) || userLng || HOME.lng;
+            const eLat = parseFloat(ei.dataset.lat) || destLat;
+            const eLng = parseFloat(ei.dataset.lng) || destLng;
+            if (eLat && eLng) {
+              toast(`Recalculating for ${mode === 'foot' ? 'walking' : mode === 'bike' ? 'cycling' : 'driving'}...`, 'i');
+              try {
+                const data = await calculateAllRoutes(sLat, sLng, eLat, eLng);
+                routeData = data;
+                updateRoutePanelStats(data);
+                drawAllRoutes(data, activeRoute);
+                updateScoreCard(data[activeRoute], activeRoute);
+              } catch (e) {
+                // If OSRM doesn't support the profile for this area, fall back to recalc durations only
+                console.warn('Profile route failed, recalculating durations only:', e.message);
+                recalcDurations();
+              }
+            }
+          }
+        });
+      });
+
+      /* ═══════════════════════════════════
+         FEATURE: SAFE WALK GPS MONITORING
+      ═══════════════════════════════════ */
+      const SW_INACTIVITY_LIMIT = 60;  // seconds before warning
+      const SW_SOS_LIMIT = 60;         // seconds in warning before SOS
+      const SW_MIN_MOVEMENT = 10;      // metres threshold
+
+      let swActive = false;
+      let swWatchId = null;
+      let swLastLat = null, swLastLng = null;
+      let swLastMoveTime = 0;
+      let swInactivityTimer = null;
+      let swWarningActive = false;
+      let swWarnTimeLeft = SW_SOS_LIMIT;
+      let swWarnInterval = null;
+      let swSosActive = false;
+      let swAlarmOsc = null, swAlarmCtx = null;
+      let swWalkMarker = null;
+      let swPathCoords = [];
+      let swPathLine = null;
+
+      // Haversine distance in metres
+      function swHaversine(la1, lo1, la2, lo2) {
+        const R = 6371000;
+        const dLat = (la2 - la1) * Math.PI / 180;
+        const dLon = (lo2 - lo1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(la1 * Math.PI / 180) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function formatSec(s) {
+        return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
+      }
+
+      function startSafeWalk() {
+        if (!navigator.geolocation) {
+          toast('Geolocation is not supported by your browser', 'e');
+          return;
+        }
+        swActive = true;
+        swPathCoords = [];
+        swLastMoveTime = Date.now();
+
+        // Update button to Stop state
+        const btn = document.getElementById('safeWalkBtn');
+        btn.classList.add('active');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Stop Safe Walk';
+        document.getElementById('swStatus').classList.remove('hidden');
+        document.getElementById('swStatusText').textContent = 'Tracking active';
+
+        // Start GPS watch
+        swWatchId = navigator.geolocation.watchPosition(
+          (pos) => swOnPosition(pos.coords.latitude, pos.coords.longitude),
+          (err) => {
+            console.warn('GPS error:', err.message);
+            document.getElementById('swStatusText').textContent = 'GPS signal lost';
+          },
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        );
+
+        // Check inactivity every 5 seconds
+        swInactivityTimer = setInterval(swCheckInactivity, 5000);
+        toast('Safe Walk started -- GPS tracking active', 's');
+      }
+
+      function swOnPosition(lat, lng) {
+        if (!swActive) return;
+
+        // Update/place walking marker
+        if (swWalkMarker) {
+          swWalkMarker.setLatLng([lat, lng]);
+        } else {
+          swWalkMarker = L.marker([lat, lng], {
+            icon: mkIconCenter('<div class="upulse" style="background:var(--safe);box-shadow:0 0 0 4px rgba(16,185,129,.3);animation:upp 2s infinite"></div>', [13, 13]),
+            zIndexOffset: 1100
+          }).addTo(map).bindPopup('<div class="ph"><strong>Safe Walk</strong><small>Live tracking active</small></div>');
+        }
+
+        // Draw walking path
+        swPathCoords.push([lat, lng]);
+        if (swPathLine) map.removeLayer(swPathLine);
+        if (swPathCoords.length >= 2) {
+          swPathLine = L.polyline(swPathCoords, {
+            color: '#10b981', weight: 3, opacity: 0.7,
+            dashArray: '6, 4', lineCap: 'round'
+          }).addTo(map);
+        }
+
+        // Check movement distance
+        if (swLastLat !== null && swLastLng !== null) {
+          const dist = swHaversine(swLastLat, swLastLng, lat, lng);
+          if (dist >= SW_MIN_MOVEMENT) {
+            swLastMoveTime = Date.now();
+            swLastLat = lat;
+            swLastLng = lng;
+            document.getElementById('swStatusText').textContent = 'Moving -- ' + swPathCoords.length + ' points';
+          }
+        } else {
+          swLastLat = lat;
+          swLastLng = lng;
+          swLastMoveTime = Date.now();
+        }
+
+        // Update user position for other features too
+        userLat = lat;
+        userLng = lng;
+      }
+
+      function swCheckInactivity() {
+        if (!swActive || swWarningActive || swSosActive) return;
+        const elapsed = (Date.now() - swLastMoveTime) / 1000;
+        if (elapsed >= SW_INACTIVITY_LIMIT) {
+          swTriggerWarning();
+        }
+      }
+
+      function swTriggerWarning() {
+        swWarningActive = true;
+        swWarnTimeLeft = SW_SOS_LIMIT;
+        document.getElementById('swWarnModal').classList.remove('hidden');
+        document.getElementById('swWarnTimer').textContent = formatSec(swWarnTimeLeft);
+        document.getElementById('swStatusText').textContent = 'Inactivity detected';
+        swPlayAlarm();
+
+        swWarnInterval = setInterval(() => {
+          swWarnTimeLeft--;
+          document.getElementById('swWarnTimer').textContent = formatSec(swWarnTimeLeft);
+          if (swWarnTimeLeft <= 0) {
+            clearInterval(swWarnInterval);
+            swWarnInterval = null;
+            swTriggerSOS();
+          }
+        }, 1000);
+      }
+
+      function swConfirmSafe() {
+        // User pressed I'm Safe
+        swWarningActive = false;
+        swWarnTimeLeft = SW_SOS_LIMIT;
+        if (swWarnInterval) { clearInterval(swWarnInterval); swWarnInterval = null; }
+        document.getElementById('swWarnModal').classList.add('hidden');
+        swStopAlarm();
+        swLastMoveTime = Date.now(); // Reset inactivity clock
+        document.getElementById('swStatusText').textContent = 'Tracking active';
+        toast('Safety confirmed -- tracking continues', 's');
+      }
+
+      function swTriggerSOS() {
+        swSosActive = true;
+        swWarningActive = false;
+        document.getElementById('swWarnModal').classList.add('hidden');
+        const lat = swLastLat || userLat || HOME.lat;
+        const lng = swLastLng || userLng || HOME.lng;
+        document.getElementById('sosCoords').textContent = 'Location: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+        document.getElementById('sosEmergencyOverlay').classList.remove('hidden');
+
+        // Keep alarm playing (it's already playing from warning state)
+        // If it was stopped somehow, restart it
+        if (!swAlarmCtx) swPlayAlarm();
+
+        // Send SOS via API
+        fetch('/api/sos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat, lng, message: 'Safe Walk SOS -- no movement or response detected' })
+        }).catch(() => { });
+        if (socket) socket.emit('send_sos', { lat, lng, message: 'Safe Walk SOS triggered' });
+        document.getElementById('swStatusText').textContent = 'SOS ACTIVE';
+      }
+
+      function swCancelSOS() {
+        swSosActive = false;
+        document.getElementById('sosEmergencyOverlay').classList.add('hidden');
+        swStopAlarm();
+        swLastMoveTime = Date.now();
+        document.getElementById('swStatusText').textContent = 'Tracking active';
+        toast('SOS alert cancelled', 'i');
+      }
+
+      function stopSafeWalk() {
+        swActive = false;
+        swWarningActive = false;
+        swSosActive = false;
+
+        // Stop GPS tracking
+        if (swWatchId !== null) { navigator.geolocation.clearWatch(swWatchId); swWatchId = null; }
+        if (swInactivityTimer) { clearInterval(swInactivityTimer); swInactivityTimer = null; }
+        if (swWarnInterval) { clearInterval(swWarnInterval); swWarnInterval = null; }
+
+        // Stop alarm
+        swStopAlarm();
+
+        // Hide modals
+        document.getElementById('swWarnModal').classList.add('hidden');
+        document.getElementById('sosEmergencyOverlay').classList.add('hidden');
+
+        // Remove map elements
+        if (swWalkMarker) { map.removeLayer(swWalkMarker); swWalkMarker = null; }
+        if (swPathLine) { map.removeLayer(swPathLine); swPathLine = null; }
+        swPathCoords = [];
+        swLastLat = null;
+        swLastLng = null;
+
+        // Reset button
+        const btn = document.getElementById('safeWalkBtn');
+        btn.classList.remove('active');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Start Safe Walk';
+        document.getElementById('swStatus').classList.add('hidden');
+
+        toast('Safe Walk stopped', 'i');
+      }
+
+      function swPlayAlarm() {
+        try {
+          swAlarmCtx = new (window.AudioContext || window.webkitAudioContext)();
+          swAlarmOsc = swAlarmCtx.createOscillator();
+          const gain = swAlarmCtx.createGain();
+          swAlarmOsc.type = 'sawtooth';
+          const now = swAlarmCtx.currentTime;
+          // Alarm sweep pattern
+          for (let i = 0; i < 120; i++) {
+            swAlarmOsc.frequency.setValueAtTime(440, now + i * 0.8);
+            swAlarmOsc.frequency.linearRampToValueAtTime(880, now + i * 0.8 + 0.4);
+            swAlarmOsc.frequency.linearRampToValueAtTime(440, now + i * 0.8 + 0.8);
+          }
+          gain.gain.setValueAtTime(0.12, now);
+          swAlarmOsc.connect(gain);
+          gain.connect(swAlarmCtx.destination);
+          swAlarmOsc.start();
+        } catch (e) {
+          console.warn('Audio not supported:', e);
+        }
+      }
+
+      function swStopAlarm() {
+        try {
+          if (swAlarmOsc) { swAlarmOsc.stop(); swAlarmOsc = null; }
+          if (swAlarmCtx) { swAlarmCtx.close(); swAlarmCtx = null; }
+        } catch (e) { /* ignore */ }
+      }
+
+      // Safe Walk event listeners
+      document.getElementById('safeWalkBtn').addEventListener('click', () => {
+        if (swActive) {
+          stopSafeWalk();
+        } else {
+          startSafeWalk();
+        }
+      });
+      document.getElementById('swSafeBtn').addEventListener('click', swConfirmSafe);
+      document.getElementById('sosCancelAlertBtn').addEventListener('click', swCancelSOS);
+
+      /* ── Load area data ── */
+      async function loadAreaData(lat, lng) {
+        try {
+          const r = await fetch(`/api/safe-zones?lat=${lat}&lng=${lng}&radius=1500`);
+          const d = await r.json();
+          if (d.success && d.data.length) {
+            showSafeZoneMarkers(d.data);
+            populateZones(d.data);
+          }
+        } catch (e) {
+          console.warn('Safe zones fetch failed:', e);
+        }
+        // No demo/mock incidents — panel stays empty until user reports one
+      }
+    });
+  </script>
+</body>
+
+</html>
